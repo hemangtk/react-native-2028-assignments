@@ -32,14 +32,41 @@ npx tsc --noEmit      # TypeScript check
 - Tapping a card shows an `Alert` with that category's name.
 - Polish: if a category image fails to load, the card shows the first letter instead.
 
+### Assignment 3 — Category navigation
+- Root `src/app/_layout.tsx` is now a **Stack**; Home and Explore moved into the `(tabs)` route group,
+  whose `_layout.tsx` renders the native tabs.
+- One dynamic route `src/app/category/[id].tsx` handles every category.
+- Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id } })`
+  (this replaces A2's alert).
+- The category screen reads `id` with `useLocalSearchParams`, finds the category with
+  `categories.find`, sets the header title with `category?.name ?? 'Category'` and shows
+  "Products coming next…". An unknown ID (e.g. `/category/999`) shows **Category not found**.
+
+## Navigation flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+ ├─ (tabs)  — native tabs, no Stack header
+ │    ├─ Home     /          src/app/(tabs)/index.tsx
+ │    └─ Explore  /explore   src/app/(tabs)/explore.tsx
+ └─ category/[id]  /category/:id   src/app/category/[id].tsx  (pushed on top, has Back)
+
+Home → tap CategoryCard → onPress(category) → router.push('/category/[id]', { id })
+     → CategoryScreen → useLocalSearchParams → categories.find → title + content
+```
+
 ## Folder structure
 
 ```text
 src/
   app/
-    _layout.tsx        # tab layout (Home + Explore)
-    index.tsx          # Home screen
-    explore.tsx        # About CampusStore tab
+    _layout.tsx        # root Stack
+    (tabs)/
+      _layout.tsx      # tab layout (Home + Explore)
+      index.tsx        # Home screen
+      explore.tsx      # About CampusStore tab
+    category/
+      [id].tsx         # dynamic category screen
   components/
     app-tabs.tsx       # native tabs (iOS/Android)
     app-tabs.web.tsx   # simple tabs for the web
@@ -63,37 +90,54 @@ type Category = { id: string; name: string; image: string };
 ### A1 checklist — Static Home shell
 
 Requirements
-- [x] 1. Expo app opens and renders a CampusStore Home screen — `src/app/index.tsx`
-- [x] 2. Header with app name, tagline ("Ready for your next class") and campus location; horizontal row via `flexDirection: 'row'` — `src/app/index.tsx` (`styles.topRow`, `styles.locationRow`)
-- [x] 3. Search-area `TextInput` with informative placeholder — `src/app/index.tsx`
-- [x] 4. `ScrollView` with "Shop by Category" title and short intro text — `src/app/index.tsx`
-- [x] 5. `StyleSheet.create` for padding, alignment, contrast, background, font sizes — `src/app/index.tsx` (`styles`)
-- [x] 6. Proper safe area (`SafeAreaView` from `react-native-safe-area-context`); no raw text inside `View` — `src/app/index.tsx`
+- [x] 1. Expo app opens and renders a CampusStore Home screen — `src/app/(tabs)/index.tsx`
+- [x] 2. Header with app name, tagline ("Ready for your next class") and campus location; horizontal row via `flexDirection: 'row'` — `src/app/(tabs)/index.tsx` (`styles.topRow`, `styles.locationRow`)
+- [x] 3. Search-area `TextInput` with informative placeholder — `src/app/(tabs)/index.tsx`
+- [x] 4. `ScrollView` with "Shop by Category" title and short intro text — `src/app/(tabs)/index.tsx`
+- [x] 5. `StyleSheet.create` for padding, alignment, contrast, background, font sizes — `src/app/(tabs)/index.tsx` (`styles`)
+- [x] 6. Proper safe area (`SafeAreaView` from `react-native-safe-area-context`); no raw text inside `View` — `src/app/(tabs)/index.tsx`
 
 Acceptance cases
 - [x] Home opens without crash; header, search and category section visible (verified by `npx tsc --noEmit` + web bundle; confirm on your phone — student action)
-- [x] Content stays readable on a small phone; `ScrollView` scrolls — `src/app/index.tsx`
-- [x] All text uses `Text`; styles organised in one `StyleSheet` — `src/app/index.tsx`
+- [x] Content stays readable on a small phone; `ScrollView` scrolls — `src/app/(tabs)/index.tsx`
+- [x] All text uses `Text`; styles organised in one `StyleSheet` — `src/app/(tabs)/index.tsx`
 - [ ] Demo / screenshot of Home on a device (student action)
 
 ### A2 checklist — Interactive Home + data-driven categories
 
 Requirements
-- [x] 1. `searchQuery` with `useState`; `value` / `onChangeText`; clear button only for non-empty input — `src/app/index.tsx`
-- [x] 2. "Searching for: ..." preview when `trim()` is non-empty; no filtering — `src/app/index.tsx`
+- [x] 1. `searchQuery` with `useState`; `value` / `onChangeText`; clear button only for non-empty input — `src/app/(tabs)/index.tsx`
+- [x] 2. "Searching for: ..." preview when `trim()` is non-empty; no filtering — `src/app/(tabs)/index.tsx`
 - [x] 3. `src/data/categories.ts` exported `Category {id, name, image}` + ≥4 original campus categories (5) — `src/data/categories.ts`
 - [x] 4. `src/components/CategoryCard.tsx` receives `category: Category` + `onPress` callback; image, name, accessible `Pressable` (`accessibilityRole`, `accessibilityLabel`)
 - [x] 5. Home uses `categories.map` with `key={category.id}` into a 3-column `flexWrap` grid — Home `styles.categoryGrid` / `styles.categoryCell`
-- [x] 6. Category tap showed an `Alert` with the category name — `handleCategoryPress` in `src/app/index.tsx`
+- [x] 6. Category tap showed an `Alert` with the category name — `handleCategoryPress` in `src/app/(tabs)/index.tsx`
 
 Acceptance cases
-- [x] Input, clear button and conditional preview behave correctly — `src/app/index.tsx`
+- [x] Input, clear button and conditional preview behave correctly — `src/app/(tabs)/index.tsx`
 - [x] All cards come from the array; image + name displayed — `CategoryCard.tsx`
-- [x] Each alert matched the tapped card; one typed callback reused for all cards — `src/app/index.tsx`
+- [x] Each alert matched the tapped card; one typed callback reused for all cards — `src/app/(tabs)/index.tsx`
 - [x] A1 layout remains intact
 - [ ] Demo / screenshots (student action)
 
+### A3 checklist — Category navigation
+
+Requirements
+- [x] 1. Root `src/app/_layout.tsx` uses `Stack`; `src/app/(tabs)/_layout.tsx` uses the existing native tab navigator (`src/components/app-tabs.tsx`); Home and Explore preserved
+- [x] 2. Single dynamic screen `src/app/category/[id].tsx` (no per-category files)
+- [x] 3. Home uses `useRouter()` and pushes `{ pathname: '/category/[id]', params: { id: category.id } }` — `handleCategoryPress` in `src/app/(tabs)/index.tsx`
+- [x] 4. Category screen reads `id` with typed `useLocalSearchParams<{ id: string }>()` and uses `categories.find(item => item.id === id)` — `src/app/category/[id].tsx`
+- [x] 5. Shows category name + "Products coming next" placeholder; `Stack.Screen` title is `category?.name ?? 'Category'` — `src/app/category/[id].tsx`
+- [x] 6. `/category/999` shows "Category not found" without crashing; Back returns to Home (Stack header back button)
+
+Acceptance cases
+- [x] Every category opens with the correct title and ID-driven content
+- [x] Tabs remain on tab screens; category detail opens in the root Stack (above the tabs)
+- [x] Invalid category and Back navigation work
+- [x] A1 and A2 features remain (header, controlled search, clear button, preview, category grid)
+- [ ] Demo: tap each category, open `/category/999`, press Back (student action)
+
 ## Screenshots / demo
 
-> TODO (student): add screenshots of the Home screen (empty search and with "Searching for: …")
-> and of the category alert.
+> TODO (student): add screenshots of (1) Home with "Searching for: …", (2) a category screen,
+> (3) the "Category not found" screen for `/category/999`.

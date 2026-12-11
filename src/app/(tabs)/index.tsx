@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
 import { categories, type Category } from '@/data/categories';
 
 export default function HomeScreen() {
+  // Hooks are called at the top level of the component.
+  const router = useRouter();
   // Controlled input: the TextInput always shows the value stored in state.
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -13,9 +16,13 @@ export default function HomeScreen() {
     setSearchQuery('');
   };
 
-  // Called by CategoryCard with the category that was tapped.
+  // Called by CategoryCard with the category that was tapped:
+  // open the dynamic route /category/[id] with that category's ID.
   const handleCategoryPress = (category: Category) => {
-    Alert.alert(category.name, `You selected ${category.name}. Category pages are coming soon!`);
+    router.push({
+      pathname: '/category/[id]',
+      params: { id: category.id },
+    });
   };
 
   return (
