@@ -42,6 +42,15 @@ npx tsc --noEmit      # TypeScript check
   `categories.find`, sets the header title with `category?.name ?? 'Category'` and shows
   "Products coming next…". An unknown ID (e.g. `/category/999`) shows **Category not found**.
 
+### Assignment 4 — Product data and reusable cards
+- `src/data/products.ts` exports the `Product` type and 10 campus products (2 per category).
+  `product.categoryId` refers to `category.id` (one category → many products).
+- Reusable `ProductCard` with a typed `onAdd: (product: Product) => void` callback; shows image,
+  name (max 2 lines), pack size, `₹` price and an ADD button.
+- The category screen uses `products.filter(p => p.categoryId === id)` and renders the cards with
+  `ScrollView` + `map` (2 per row).
+- ADD shows a product-specific "cart coming soon" alert. There is **no cart state**.
+
 ## Navigation flow
 
 ```text
@@ -71,14 +80,25 @@ src/
     app-tabs.tsx       # native tabs (iOS/Android)
     app-tabs.web.tsx   # simple tabs for the web
     CategoryCard.tsx   # reusable category card
+    ProductCard.tsx    # reusable product card
   data/
     categories.ts      # Category type + local category array
+    products.ts        # Product type + local product array
 ```
 
 ## TypeScript model
 
 ```ts
 type Category = { id: string; name: string; image: string };
+
+type Product = {
+  id: string;
+  categoryId: string; // → Category.id
+  name: string;
+  price: number;      // rupees as a number; ₹ is added in the UI
+  quantity: string;   // pack size, e.g. "150 g"
+  image: string;
+};
 ```
 
 ## Known limitations
@@ -111,7 +131,7 @@ Requirements
 - [x] 3. `src/data/categories.ts` exported `Category {id, name, image}` + ≥4 original campus categories (5) — `src/data/categories.ts`
 - [x] 4. `src/components/CategoryCard.tsx` receives `category: Category` + `onPress` callback; image, name, accessible `Pressable` (`accessibilityRole`, `accessibilityLabel`)
 - [x] 5. Home uses `categories.map` with `key={category.id}` into a 3-column `flexWrap` grid — Home `styles.categoryGrid` / `styles.categoryCell`
-- [x] 6. Category tap showed an `Alert` with the category name — `handleCategoryPress` in `src/app/(tabs)/index.tsx`
+- [x] 6. Category tap showed an `Alert` with the category name (A2 commit); replaced by navigation in A3 as the brief requires — `handleCategoryPress` in `src/app/(tabs)/index.tsx`
 
 Acceptance cases
 - [x] Input, clear button and conditional preview behave correctly — `src/app/(tabs)/index.tsx`
@@ -137,7 +157,25 @@ Acceptance cases
 - [x] A1 and A2 features remain (header, controlled search, clear button, preview, category grid)
 - [ ] Demo: tap each category, open `/category/999`, press Back (student action)
 
+### A4 checklist — Product data and reusable cards
+
+Requirements
+- [x] 1. `src/data/products.ts` exports `Product {id, categoryId, name, price, quantity, image}`
+- [x] 2. 10 distinct campus products, exactly 2 in each of the 5 categories; every `categoryId` matches a real `Category.id` — `src/data/products.ts`
+- [x] 3. `src/components/ProductCard.tsx` accepts `product: Product` and `onAdd: (product: Product) => void`
+- [x] 4. Shows name (`numberOfLines={2}`), image, pack size, `₹` price and an ADD `Pressable` — `ProductCard.tsx`
+- [x] 5. Category screen uses `products.filter(product => product.categoryId === id)` and renders ProductCards with `ScrollView` + `map`, `key={product.id}` — `src/app/category/[id].tsx`
+- [x] 6. ADD shows a product-specific `Alert` ("cart coming soon"); no cart state, counters or storage — `handleAdd` in `src/app/category/[id].tsx`
+- [x] 7. Unknown category still shows "Category not found" — `src/app/category/[id].tsx`
+
+Acceptance cases
+- [x] Selecting a category shows only its products (`filter` on `categoryId`)
+- [x] A product never appears in the wrong category (each product has exactly one `categoryId`)
+- [x] ADD alert names the correct product; one reusable `ProductCard` instead of hand-written JSX per product
+- [x] Price is a number in data; `₹` is added in the UI
+- [ ] Demo: open two categories and press ADD on a product (student action)
+
 ## Screenshots / demo
 
 > TODO (student): add screenshots of (1) Home with "Searching for: …", (2) a category screen,
-> (3) the "Category not found" screen for `/category/999`.
+> (3) the "Category not found" screen for `/category/999`, (4) the ADD alert.
