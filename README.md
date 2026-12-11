@@ -151,7 +151,7 @@ pack-size label like "150 g". `stock` (units in the store) is different from `qu
 1. Create your **own** Supabase project at <https://supabase.com/dashboard> (e.g. `campusstore-yourname`).
    Store the database password privately — it never goes in this repo.
 2. In project settings: enable the **Data API**, turn **off** automatic exposure of new tables and
-   turn **on** automatic RLS where these options are offered.
+   turn **on** automatic RLS where these options are offered (or run `database/project-settings.sql`, which does both in SQL).
 3. SQL Editor → run `database/schema.sql` once.
 4. Optional: run the blocks in `database/schema-tests.sql` one by one and copy the error messages
    into `docs/evidence/A6.md`.
@@ -451,7 +451,7 @@ Acceptance cases
 
 Requirements
 - [x] 1. Supabase project created (ap-south-1) and `database/schema.sql` run — see `docs/evidence/A6.md`
-- [x] 2. Data API reachable for `category` / `products`; RLS enabled (verified: `rowsecurity = true`). Dashboard toggles (auto-exposure off / auto-RLS on) are **not** set on the live project — see `docs/evidence/A6.md`; tables stay protected by explicit RLS + `permissions.sql` grants
+- [x] 2. Data API reachable for `category` / `products`; RLS enabled (verified: `rowsecurity = true`). Auto-exposure **off** and auto-RLS **on** applied via `database/project-settings.sql` and verified with a probe table — see `docs/evidence/A6.md`
 - [x] 3. `public.category`: identity `id` PK, unique non-null `name`, non-null `image`, `created_at` default — `database/schema.sql`
 - [x] 4. `public.products`: identity `id`, `name`, `image`, `quantity`, `price`, required `category_id` → `category.id` — `database/schema.sql`
 - [x] 5. `numeric(10,2)` price with `CHECK (price >= 0)`; FK `ON DELETE RESTRICT`; optional `stock` (default 0, `>= 0`) and `is_available` (default true) — `database/schema.sql`
