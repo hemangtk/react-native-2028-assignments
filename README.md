@@ -51,6 +51,12 @@ npx tsc --noEmit      # TypeScript check
   `ScrollView` + `map` (2 per row).
 - ADD shows a product-specific "cart coming soon" alert. There is **no cart state**.
 
+### Assignment 5 — Complete browsing experience
+- Products now render in a **FlatList** (`numColumns={2}`, `columnWrapperStyle`,
+  `keyExtractor`, `ListHeaderComponent` with title + count, `ListEmptyComponent`).
+- New test category **Lab Safety Gear** (id `6`) has zero products → shows the empty state.
+- An unknown ID shows a separate, red "Category not found" view (not the FlatList).
+
 ## Navigation flow
 
 ```text
@@ -63,6 +69,20 @@ Root Stack (src/app/_layout.tsx)
 Home → tap CategoryCard → onPress(category) → router.push('/category/[id]', { id })
      → CategoryScreen → useLocalSearchParams → categories.find → title + content
 ```
+
+## Test scenarios
+
+| Scenario | How to test | Expected result |
+|---|---|---|
+| Controlled search | Type "pens" | ✕ button + "Searching for: pens" |
+| Clear search | Press ✕ | Input empty, preview hidden |
+| Category with products | Tap Stationery | Title "Stationery", 2 products in a 2-column grid |
+| ADD placeholder | Press ADD on a product | Alert names that exact product |
+| Valid empty category | Tap Lab Safety Gear | "0 products available" + "No products here yet" |
+| Invalid category | Open `/category/999` | Separate "Category not found" view, no crash |
+| Back / tabs | Press Back, switch tabs | Returns to Home; tabs work |
+
+Recorded results: [`docs/evidence/A5.md`](docs/evidence/A5.md).
 
 ## Folder structure
 
@@ -101,9 +121,34 @@ type Product = {
 };
 ```
 
+## Viva notes (A1–A5)
+
+1. **Text vs raw text in View** — native views can't draw strings; only `<Text>` renders text, so raw text inside `<View>` crashes.
+2. **Controlled TextInput** — its `value` comes from `searchQuery` state and every keystroke updates state via `onChangeText`, so React state is the single source of truth.
+3. **`Category[]` / `Product[]`** — TypeScript checks every object has the right fields and types while coding (typos and missing fields are caught before running).
+4. **`product.categoryId` → `category.id`** — it is the link (relationship) saying which category a product belongs to.
+5. **Unknown category ID** — `find` returns `undefined`, so we render "Category not found" instead of crashing.
+6. **`router.push` in a press callback** — navigation must happen when the user taps, not while rendering; `useRouter` itself is a hook so it is called at the top of the component.
+7. **find vs filter** — one category per ID (`find` → one item or `undefined`); many products per category (`filter` → array, maybe empty).
+8. **renderItem / keyExtractor** — `renderItem` receives `{ item, index, ... }` and we use `item`; `keyExtractor` returns a unique string key (`item.id`).
+9. **FlatList vs ScrollView + map** — FlatList only renders what's near the screen (virtualised), better for long lists; it also gives grid/header/empty props.
+10. **ADD is only an Alert** — cart state/storage weren't taught yet; the brief asks for a placeholder.
+
 ## Known limitations
 - Category images are temporary placeholder PNGs from `placehold.co`; they need internet.
   If one fails, the card shows a letter fallback.
+
+## Submission checklist
+
+| Milestone | Repo + tag | README change summary | Test evidence | Screenshots | Demo video |
+|---|---|---|---|---|---|
+| A1 | [x] tag `assignment-1` | [x] Milestones → A1 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
+| A2 | [x] tag `assignment-2` | [x] Milestones → A2 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
+| A3 | [x] tag `assignment-3` | [x] Milestones → A3 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
+| A4 | [x] tag `assignment-4` | [x] Milestones → A4 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
+| A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [ ] (student action) | [ ] (student action) |
+
+Pushing `main` and the tags to your own GitHub repository is a student action (`git push origin main --tags`).
 
 ## Requirements checklist
 
@@ -175,7 +220,29 @@ Acceptance cases
 - [x] Price is a number in data; `₹` is added in the UI
 - [ ] Demo: open two categories and press ADD on a product (student action)
 
+### A5 checklist — Complete browsing experience
+
+Requirements
+- [x] 1. `FlatList` with `data`, `renderItem={({ item }) => ...}`, `keyExtractor={item => item.id}`, `numColumns={2}` — `src/app/category/[id].tsx`
+- [x] 2. Consistent 2-column cards via `columnWrapperStyle`; title + count in `ListHeaderComponent`
+- [x] 3. `ListEmptyComponent` explains a valid category with zero products; test category **Lab Safety Gear** (id `6`) has no products — `src/data/categories.ts`
+- [x] 4. Unknown ID shows a *different* "Category not found" view (separate early return)
+- [x] 5. ADD still only shows the product-specific alert; no cart
+- [x] 6. Back, Tabs, Home search preview and categories still work
+- [x] 7. README has navigation flow, folder tree, TS models, test scenarios, screenshot section; commit + tag `assignment-5`
+
+Acceptance cases
+- [x] ≥4 categories route correctly (6); ≥8 products (10)
+- [x] Two cards per row, readable on a phone (`productWrapper: { flex: 1 }`)
+- [x] Valid empty category and invalid ID have distinct UI
+- [x] A1–A4 functionality still works after the refactor
+- [x] Source stays within Class 1/2 concepts (no Context/Redux/cart/storage/UI libraries)
+- [ ] Screenshots + demo (student action)
+
 ## Screenshots / demo
 
-> TODO (student): add screenshots of (1) Home with "Searching for: …", (2) a category screen,
-> (3) the "Category not found" screen for `/category/999`, (4) the ADD alert.
+> TODO (student): save screenshots in `docs/screenshots/` and link them here:
+> (1) Home with "Searching for: …", (2) a category's 2-column grid, (3) the empty
+> Lab Safety Gear screen, (4) the "Category not found" screen for `/category/999`, (5) the ADD alert.
+
+<!-- Example: ![Category grid](docs/screenshots/a5-category-grid.png) -->

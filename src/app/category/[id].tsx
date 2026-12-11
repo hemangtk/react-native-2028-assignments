@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -20,34 +20,52 @@ export default function CategoryScreen() {
     Alert.alert('Cart coming soon', `${product.name} (₹${product.price}) can be added once the cart is ready.`);
   };
 
-  return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      {/* Header title: category name, or 'Category' if not found */}
-      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
-
-      {category ? (
-        <ScrollView contentContainerStyle={styles.listContent}>
-          <Text style={styles.heading}>{category.name}</Text>
-          <Text style={styles.subText}>{categoryProducts.length} products available</Text>
-
-          {categoryProducts.length === 0 && (
-            <Text style={styles.emptyText}>No products in this category yet.</Text>
-          )}
-
-          <View style={styles.grid}>
-            {categoryProducts.map((product) => (
-              <View key={product.id} style={styles.cell}>
-                <ProductCard product={product} onAdd={handleAdd} />
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      ) : (
+  // Case 1: unknown ID → a separate "not found" view (no FlatList at all).
+  if (!category) {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <Stack.Screen options={{ title: 'Category' }} />
         <View style={styles.notFound}>
+          <Text style={styles.notFoundIcon}>🔎</Text>
           <Text style={styles.heading}>Category not found</Text>
           <Text style={styles.subText}>No category exists with ID: {id ?? 'unknown'}</Text>
+          <Text style={styles.subText}>Go back and pick a category from Home.</Text>
         </View>
-      )}
+      </SafeAreaView>
+    );
+  }
+
+  // Case 2 (products) and Case 3 (valid category, zero products) are handled by FlatList.
+  return (
+    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+
+      <FlatList
+        data={categoryProducts}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => (
+          <View style={styles.productWrapper}>
+            <ProductCard product={item} onAdd={handleAdd} />
+          </View>
+        )}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.heading}>{category.name}</Text>
+            <Text style={styles.subText}>{categoryProducts.length} products available</Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>No products here yet</Text>
+            <Text style={styles.subText}>
+              {category.name} is a valid category, but it has no items in stock right now.
+            </Text>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -58,8 +76,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   listContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 32,
+  },
+  header: {
+    marginBottom: 16,
   },
   heading: {
     fontSize: 24,
@@ -73,26 +95,39 @@ const styles = StyleSheet.create({
     marginTop: 6,
     textAlign: 'center',
   },
-  emptyText: {
-    fontSize: 15,
-    color: '#64748B',
-    textAlign: 'center',
-    marginTop: 32,
+  // Style for each row of 2 cards (only allowed when numColumns > 1).
+  row: {
+    gap: 12,
+    marginBottom: 12,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -6,
-    marginTop: 16,
+  // Each cell takes an equal share of the row.
+  productWrapper: {
+    flex: 1,
   },
-  cell: {
-    width: '50%', // 2 cards per row
-    padding: 6,
+  emptyBox: {
+    alignItems: 'center',
+    padding: 24,
+    marginTop: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   notFound: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+    backgroundColor: '#FEF2F2',
+  },
+  notFoundIcon: {
+    fontSize: 40,
+    marginBottom: 8,
   },
 });

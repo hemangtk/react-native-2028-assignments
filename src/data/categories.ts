@@ -32,4 +32,10 @@ export const categories: Category[] = [
     name: 'Hostel Room Essentials',
     image: 'https://placehold.co/300x300/7C3AED/FFFFFF/png?text=Room',
   },
+  // Test category with ZERO products on purpose: demonstrates the FlatList empty state.
+  {
+    id: '6',
+    name: 'Lab Safety Gear',
+    image: 'https://placehold.co/300x300/B91C1C/FFFFFF/png?text=Lab+Safety',
+  },
 ];
