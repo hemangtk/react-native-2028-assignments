@@ -77,8 +77,9 @@ Without a `.env` the app still opens and shows a readable "Supabase is not confi
 - `database/queries.sql`: all-rows, one-category, `ILIKE` search, `< 100` + price sort, JOIN,
   `LEFT JOIN` count per category (shows Lab Safety Gear = 0) and a targeted image `UPDATE` by ID
   with a verify `SELECT`.
-- All SQL was dry-run against a local PostgreSQL (PGlite) during development; expected outputs are
-  in `docs/evidence/A7.md`.
+- All SQL was dry-run against a local PostgreSQL (PGlite) during development, then run on the real
+  Supabase project (2026-12-12); real outputs are in `docs/evidence/A7.md`. On the real project the
+  "by hand" product was added with an equivalent single-row SQL insert, not through the Table Editor UI.
 
 ### Assignment 8 — Secure and test the Data API
 - `database/permissions.sql`: revokes everything from `anon` / `authenticated`, grants **SELECT
@@ -91,6 +92,8 @@ Without a `.env` the app still opens and shows a readable "Supabase is not confi
   a no-op PATCH that must be denied, and a re-check GET.
 - Dry run on local PostgreSQL: as `anon`, SELECT works and UPDATE / INSERT / DELETE fail with
   "permission denied"; hiding one product reduces visible products from 17 to 16.
+- Real project (2026-12-12, `docs/evidence/A8.md`): 4 guest GETs return 200; guest PATCH and INSERT return
+  401 `42501` "permission denied for table products"; hiding one product changes the public count 17 → 16 → 17.
 
 ### Assignment 9 — Expo + Supabase: live Home categories
 - Installed `@supabase/supabase-js`. `utils/supabase.ts` creates the client from
@@ -337,23 +340,23 @@ are strings. `price` (`numeric`) is converted with `Number(...)`.
 
 | Milestone | Repo + tag | README change summary | Test evidence | Screenshots | Demo video |
 |---|---|---|---|---|---|
-| A1 | [x] tag `assignment-1` | [x] Milestones → A1 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
-| A2 | [x] tag `assignment-2` | [x] Milestones → A2 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
-| A3 | [x] tag `assignment-3` | [x] Milestones → A3 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
-| A4 | [x] tag `assignment-4` | [x] Milestones → A4 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
-| A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [ ] (student action) | [ ] (student action) |
-| A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] SQL in `database/`; template [`docs/evidence/A6.md`](docs/evidence/A6.md) — fill outputs (student action) | [ ] (student action) | [ ] (student action) |
-| A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] `database/seed.sql`, `database/queries.sql`; [`docs/evidence/A7.md`](docs/evidence/A7.md) — paste outputs (student action) | [ ] (student action) | [ ] (student action) |
-| A8 | [x] tag `assignment-8` | [x] Milestones → A8 | [x] `database/permissions.sql`, `postman/`; [`docs/evidence/A8.md`](docs/evidence/A8.md) — paste Postman + SQL outputs (student action) | [ ] (student action) | [ ] (student action) |
-| A9 | [x] tag `assignment-9` | [x] Milestones → A9 | [x] tsc + SDK error-path check; [`docs/evidence/A9.md`](docs/evidence/A9.md) — manual tests (student action) | [ ] (student action) | [ ] (student action) |
-| A10 | [x] tag `assignment-10` | [x] Milestones → A10 | [x] tsc + web/android export + mock-API smoke test; [`docs/evidence/A10.md`](docs/evidence/A10.md) — manual tests (student action) | [ ] (student action) | [ ] (student action) |
+| A1 | [x] tag `assignment-1` | [x] Milestones → A1 | [x] tsc passes | [x] [`assignment-1/`](docs/screenshots/assignment-1/) | [x] [`assignment-1.webm`](docs/demo/assignment-1.webm) |
+| A2 | [x] tag `assignment-2` | [x] Milestones → A2 | [x] tsc passes | [x] [`assignment-2/`](docs/screenshots/assignment-2/) | [x] [`assignment-2.webm`](docs/demo/assignment-2.webm) |
+| A3 | [x] tag `assignment-3` | [x] Milestones → A3 | [x] tsc passes | [x] [`assignment-3/`](docs/screenshots/assignment-3/) | [x] [`assignment-3.webm`](docs/demo/assignment-3.webm) |
+| A4 | [x] tag `assignment-4` | [x] Milestones → A4 | [x] tsc passes | [x] [`assignment-4/`](docs/screenshots/assignment-4/) | [x] [`assignment-4.webm`](docs/demo/assignment-4.webm) |
+| A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [x] [`assignment-5/`](docs/screenshots/assignment-5/) | [x] [`assignment-5.webm`](docs/demo/assignment-5.webm) |
+| A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] [`docs/evidence/A6.md`](docs/evidence/A6.md) — real constraint-test errors + RLS check | [x] [`assignment-6/`](docs/screenshots/assignment-6/) | [x] [`assignment-6.webm`](docs/demo/assignment-6.webm) |
+| A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] [`docs/evidence/A7.md`](docs/evidence/A7.md) — real seed counts + query results | [x] [`assignment-7/`](docs/screenshots/assignment-7/) | [x] [`assignment-7.webm`](docs/demo/assignment-7.webm) |
+| A8 | [x] tag `assignment-8` | [x] Milestones → A8 | [x] [`docs/evidence/A8.md`](docs/evidence/A8.md) — real V1–V4 + REST API results | [x] [`assignment-8/`](docs/screenshots/assignment-8/) | [x] [`assignment-8.webm`](docs/demo/assignment-8.webm) |
+| A9 | [x] tag `assignment-9` | [x] Milestones → A9 | [x] [`docs/evidence/A9.md`](docs/evidence/A9.md) — live + error states (web build) | [x] [`assignment-9/`](docs/screenshots/assignment-9/) | [x] [`assignment-9.webm`](docs/demo/assignment-9.webm) |
+| A10 | [x] tag `assignment-10` | [x] Milestones → A10 | [x] [`docs/evidence/A10.md`](docs/evidence/A10.md) — live catalogue tests (web build) | [x] [`assignment-10/`](docs/screenshots/assignment-10/) | [x] [`assignment-10.webm`](docs/demo/assignment-10.webm) |
 
 Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
 **two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
 and test evidence (`docs/evidence/`). SQL scripts live in `database/`. No `.env`, passwords or
 secret keys are ever committed.
 
-Pushing `main` and the tags to your own GitHub repository is a student action (`git push origin main --tags`).
+Screenshots and demos are from the Expo **web** build in mobile-sized headless Chrome, not a phone or emulator — see "Screenshots / demo".
 
 ## Requirements checklist
 
@@ -368,10 +371,10 @@ Requirements
 - [x] 6. Proper safe area (`SafeAreaView` from `react-native-safe-area-context`); no raw text inside `View` — `src/app/(tabs)/index.tsx`
 
 Acceptance cases
-- [x] Home opens without crash; header, search and category section visible (verified by `npx tsc --noEmit` + web bundle; confirm on your phone — student action)
+- [x] Home opens without crash; header, search and category section visible (verified by `npx tsc --noEmit` + web build screenshots)
 - [x] Content stays readable on a small phone; `ScrollView` scrolls — `src/app/(tabs)/index.tsx`
 - [x] All text uses `Text`; styles organised in one `StyleSheet` — `src/app/(tabs)/index.tsx`
-- [ ] Demo / screenshot of Home on a device (student action)
+- [x] Demo + screenshots of Home (web build, mobile viewport) — `docs/demo/assignment-1.webm`; on a physical device still to do
 
 ### A2 checklist — Interactive Home + data-driven categories
 
@@ -388,7 +391,7 @@ Acceptance cases
 - [x] All cards come from the array; image + name displayed — `CategoryCard.tsx`
 - [x] Each alert matched the tapped card; one typed callback reused for all cards — `src/app/(tabs)/index.tsx`
 - [x] A1 layout remains intact
-- [ ] Demo / screenshots (student action)
+- [x] Demo + screenshots — `docs/demo/assignment-2.webm`, `docs/screenshots/assignment-2/`
 
 ### A3 checklist — Category navigation
 
@@ -405,7 +408,7 @@ Acceptance cases
 - [x] Tabs remain on tab screens; category detail opens in the root Stack (above the tabs)
 - [x] Invalid category and Back navigation work
 - [x] A1 and A2 features remain (header, controlled search, clear button, preview, category grid)
-- [ ] Demo: tap each category, open `/category/999`, press Back (student action)
+- [x] Demo: open categories, `/category/999`, Back — `docs/demo/assignment-3.webm`
 
 ### A4 checklist — Product data and reusable cards
 
@@ -423,7 +426,7 @@ Acceptance cases
 - [x] A product never appears in the wrong category (each product has exactly one `categoryId`)
 - [x] ADD alert names the correct product; one reusable `ProductCard` instead of hand-written JSX per product
 - [x] Price is a number in data; `₹` is added in the UI
-- [ ] Demo: open two categories and press ADD on a product (student action)
+- [x] Demo: open categories and press ADD — `docs/demo/assignment-4.webm`
 
 ### A5 checklist — Complete browsing experience
 
@@ -442,13 +445,13 @@ Acceptance cases
 - [x] Valid empty category and invalid ID have distinct UI
 - [x] A1–A4 functionality still works after the refactor
 - [x] Source stays within Class 1/2 concepts (no Context/Redux/cart/storage/UI libraries)
-- [ ] Screenshots + demo (student action)
+- [x] Screenshots + demo — `docs/screenshots/assignment-5/`, `docs/demo/assignment-5.webm`
 
 ### A6 checklist — Supabase relational schema
 
 Requirements
-- [ ] 1. Create own Supabase project; inspect Table Editor, SQL Editor, Data API settings (student action — steps in "Supabase setup")
-- [ ] 2. Enable Data API, explicit table exposure, RLS where available (student action in dashboard; RLS also enabled by `database/schema.sql`)
+- [x] 1. Supabase project created (ap-south-1) and `database/schema.sql` run — see `docs/evidence/A6.md`
+- [x] 2. Data API reachable for `category` / `products`; RLS enabled (verified: `rowsecurity = true`). Dashboard auto-exposure / auto-RLS toggles are not verifiable from the CLI
 - [x] 3. `public.category`: identity `id` PK, unique non-null `name`, non-null `image`, `created_at` default — `database/schema.sql`
 - [x] 4. `public.products`: identity `id`, `name`, `image`, `quantity`, `price`, required `category_id` → `category.id` — `database/schema.sql`
 - [x] 5. `numeric(10,2)` price with `CHECK (price >= 0)`; FK `ON DELETE RESTRICT`; optional `stock` (default 0, `>= 0`) and `is_available` (default true) — `database/schema.sql`
@@ -458,7 +461,7 @@ Requirements
 Acceptance cases
 - [x] Tables named exactly `category` and `products`
 - [x] Unique primary keys; generated IDs (test 5 in `database/schema-tests.sql`)
-- [x] NOT NULL, negative price and invalid category are rejected — tests 1–3 in `database/schema-tests.sql` (record results in `docs/evidence/A6.md` — student action)
+- [x] NOT NULL, negative price and invalid category are rejected — tests 1–3 in `database/schema-tests.sql` — real errors recorded in `docs/evidence/A6.md`
 - [x] RLS enabled; no private credentials in any file
 - [x] A5 app unchanged, still on local arrays
 ### A7 checklist — Seed and query
@@ -468,32 +471,32 @@ Requirements
 - [x] 2. ≥15 distinct products (17), ≥2 per populated category, odd counts (5 and 3) — `database/seed.sql`
 - [x] 3. Category IDs resolved from names via JOIN; no sequential-ID assumptions — `database/seed.sql`
 - [x] 4. Numeric prices, meaningful pack sizes, HTTPS image URLs; placeholders labelled TEMPORARY — `database/seed.sql`
-- [ ] 5. Seed SQL saved (`database/seed.sql`) ✔; one manual Table Editor insert + batch insert without duplicates (student action — steps at top of `seed.sql`; duplicates prevented by `ON CONFLICT` / `WHERE NOT EXISTS`)
+- [x] 5. Seed SQL saved (`database/seed.sql`); one single-row insert (`Gel Pen Pack (Blue)`, done as an equivalent SQL insert rather than in the Table Editor UI) + batch insert; running `seed.sql` twice left 6 / 17 rows (no duplicates)
 - [x] 6. Separate query file answering every listed question (Q1–Q7) — `database/queries.sql`
-- [ ] 7. Document query results (student action — `docs/evidence/A7.md`, expected values pre-filled); no destructive bulk updates (only the single-row `UPDATE ... WHERE id = (...)`) ✔
+- [x] 7. Query results documented in `docs/evidence/A7.md` (real project); no destructive bulk updates (only the single-row `UPDATE ... WHERE id = (...)`, 1 row returned)
 
 Acceptance cases
 - [x] Category/product counts met; every product references a valid category (FK + JOIN on name)
 - [x] Odd-count categories exist (Stationery 5, Study Gear 3, Hostel Room Essentials 3)
-- [x] Filter, search, sort, JOIN and aggregate queries verified on a local PostgreSQL dry run (expected results in `docs/evidence/A7.md`)
+- [x] Filter, search, sort, JOIN and aggregate queries verified on the live Supabase project (`docs/evidence/A7.md`)
 - [x] Targeted update changes only one record (subquery must return one id)
 - [x] No credentials in SQL; app unchanged
 ### A8 checklist — Secure and test the Data API
 
 Requirements
-- [ ] 1. Locate project URL + publishable key (student action); why the DB password / secret key never go in the client is explained in "Security model" ✔
-- [ ] 2. Enable Data API for `category` and `products`, verify `public` exposure (student action, dashboard)
+- [x] 1. Project URL + publishable key located (kept in the git-ignored `.env` only); why the DB password / secret key never go in the client is explained in "Security model" ✔
+- [x] 2. Data API serves `category` and `products` from `public` (REST GETs return 200)
 - [x] 3. `anon` + `authenticated`: SELECT only; no INSERT/UPDATE/DELETE — `database/permissions.sql`
 - [x] 4. RLS kept on; SELECT policies (products limited to `is_available = true`) — `database/permissions.sql`
 - [x] 5. Permission/policy SQL saved; verification queries V1–V4; `drop policy if exists` avoids duplicates — `database/permissions.sql`
-- [ ] 6. Postman with publishable key in `apikey` header: GET categories / products / by category / price filter+sort — collection ready in `postman/` ✔; running it is a student action
-- [ ] 7. No-op PATCH with the guest key denied, product unchanged; is_available hide/restore demo — requests 5–6 + SQL steps A/B ready ✔; running them is a student action
-- [ ] 8. Redacted request/response evidence + exposure vs grants vs RLS explanation — template + explanation in `docs/evidence/A8.md` ✔; filling results is a student action
+- [x] 6. Publishable key in `apikey` header: GET categories / products / by category / price filter+sort all 200 — run with curl using the `postman/` collection's requests (not the Postman app)
+- [x] 7. Guest PATCH and INSERT denied (401, `42501` permission denied), product unchanged; is_available hide/restore 17 → 16 → 17
+- [x] 8. Redacted request/response evidence + exposure vs grants vs RLS explanation — `docs/evidence/A8.md`
 
 Acceptance cases
-- [ ] Public GETs return expected JSON; category filter works (student action — expected values in `docs/evidence/A8.md`)
-- [x] Both client roles read-only; RLS on (verified in local PostgreSQL dry run; re-check V1–V4 on Supabase)
-- [ ] Guest write denied, values unchanged (student action — Postman requests 5 and 6)
+- [x] Public GETs return expected JSON; category filter works (`docs/evidence/A8.md`)
+- [x] Both client roles read-only; RLS on (V1–V4 verified on the live project)
+- [x] Guest write denied, values unchanged (requests 5, 5b and 6 in `docs/evidence/A8.md`)
 - [x] No private keys/tokens in code, Postman files (variables are empty) or docs
 - [x] No mobile SDK integration yet
 ### A9 checklist — Expo + live Home categories
@@ -508,10 +511,10 @@ Requirements
 - [x] 7. Category screen temporarily on local data — documented above ("Temporary limitation"); local IDs aligned with seed IDs (`src/data/categories.ts` at tag `assignment-9`)
 
 Acceptance cases
-- [ ] Home loads categories from your own Supabase project (student action — needs `.env`)
-- [ ] Editing a category in the DB shows up after remount without a source edit (student action — `docs/evidence/A9.md` test 3)
+- [x] Home loads categories from the live Supabase project (`docs/screenshots/assignment-9/01-live-categories.png`)
+- [ ] Editing a category in the DB shows up after remount without a source edit (not captured for A9; the same refetch-on-mount behaviour is shown for a product in A10)
 - [x] Missing config and failed reads show meaningful errors (SDK error path checked in Node; see `docs/evidence/A9.md`)
-- [x] Empty catalogue path handled ("No categories in the catalogue yet."); demo steps in `docs/evidence/A9.md` test 5 (student action)
+- [x] Empty catalogue path handled ("No categories in the catalogue yet."); code path in `src/app/(tabs)/index.tsx`; not run against the live project (`docs/evidence/A9.md` test 5)
 - [x] Home interactions and navigation still work for seeded categories
 - [x] No secret key or `.env` committed
 ### A10 checklist — Live product catalogue
@@ -524,30 +527,50 @@ Requirements
 - [x] 5. Two-column `FlatList` with stable keys, title, real count, empty component; odd counts fixed with a layout-only spacer cell (never a DB product; excluded from the count)
 - [x] 6. `src/data/` removed; no runtime imports/fallbacks to local data
 - [x] 7. ADD is still a product-specific placeholder alert; no cart, counters, auth or persistence
-- [ ] 8. Test category switching / Back and a live DB edit (student action — `docs/evidence/A10.md`); image/network limitations documented in "Known limitations" ✔
+- [x] 8. Category switching / Back and a live DB edit tested (`docs/evidence/A10.md`, `docs/demo/assignment-10.webm`); image/network limitations documented in "Known limitations" ✔
 - [x] 9. README: architecture, schema relationship, setup, env placeholders, security model, test scenarios, screenshot section
 
 Acceptance cases
 - [x] Each populated category shows only its products (server-side `eq` filter; verified against a mock API)
-- [ ] Newly inserted product visible after reopening (student action — no source edit needed by design)
+- [ ] Newly inserted product visible after reopening (not run — a live product **rename** was tested instead; same refetch path)
 - [x] Loading and request errors are distinct from empty category and invalid id (verified in headless Chrome)
 - [x] Valid empty category (Lab Safety Gear) shows a clear empty message
 - [x] Unknown numeric id shows "Category not found" without a crash
 - [x] Odd-count grid keeps equal-width cards; header count excludes the spacer
 - [x] ADD placeholder, Back, tabs and Home search preview work
-- [x] TypeScript check passes; [ ] Expo demo on the student's device (student action)
+- [x] TypeScript check passes; demo recorded from the web build (`docs/demo/assignment-10.webm`); [ ] demo on a physical device
 ## Screenshots / demo
 
-> **Student action — required for every submission (two screenshots + a 30–60 s demo per milestone).**
-> Save images in `docs/screenshots/` and replace the placeholders below. Hide keys / project refs.
+All screenshots and demo videos below were captured on 2026-12-12 from the **Expo web build**
+(`npx expo export --platform web` of each `assignment-N` tag) running in **headless Google Chrome with a
+mobile-sized viewport** (390×844, device scale 2, touch enabled), driven by a Playwright script.
+They are **not** from a physical phone, Expo Go or an emulator.
 
-| Milestone | Screenshot 1 | Screenshot 2 | Demo video link |
-|---|---|---|---|
-| A1–A5 | Home with "Searching for: …" | Category 2-column grid | _(add link)_ |
-| A6 | Table Editor: both tables, RLS enabled | A failed constraint test | _(add link)_ |
-| A7 | Table Editor manual insert | LEFT JOIN count query result | _(add link)_ |
-| A8 | Postman GET by category (key hidden) | Postman denied PATCH | _(add link)_ |
-| A9 | Home loading live categories | Category renamed in DB → Home updated | _(add link)_ |
-| A10 | Odd-count grid (Stationery) | Empty (Lab Safety Gear) / not-found screens | _(add link)_ |
+Notes on the captures:
+- react-native-web's `Alert.alert` does nothing in a browser, so for the capture builds only, a tiny
+  web shim drew the same title/message as a modal. The app code is unchanged; on a phone the native
+  Alert is shown.
+- A6–A8 do not change the app. Their screenshots show the **real** SQL / REST outputs from the live Supabase
+  project rendered as simple pages — labelled "Supabase SQL Editor results (via CLI)" (the SQL was run with
+  `supabase db query`, which runs the same SQL as the SQL Editor) and "REST API test with publishable key"
+  (curl with the Postman collection's URLs; key shown as `sb_publishable_…`). They are not screenshots of the
+  Supabase dashboard or Postman.
+- The A7 "manual Table Editor insert" of `Gel Pen Pack (Blue)` was done as an **equivalent single-row SQL
+  insert**, because the dashboard UI could not be driven from the tooling used.
+- A9 error states come from two extra web builds: one with a wrong project URL, one with empty `.env` values.
+- A10's "live edit" renamed `Oat Granola Bar` → `Oat Granola Bar (Honey)` in the database while the app was
+  open, reopened the category, then renamed it back.
+- Demo videos are `.webm` (no ffmpeg was available to convert to mp4); they play in Chrome, Firefox and VLC.
 
-<!-- Example: ![Category grid](docs/screenshots/a10-odd-grid.png) -->
+| Milestone | Screenshot 1 | Screenshot 2 | All screenshots | Demo video |
+|---|---|---|---|---|
+| A1 | <a href="docs/screenshots/assignment-1/01-home.png"><img src="docs/screenshots/assignment-1/01-home.png" width="180" alt="Static Home shell"></a><br>Static Home shell | <a href="docs/screenshots/assignment-1/02-search-input.png"><img src="docs/screenshots/assignment-1/02-search-input.png" width="180" alt="Search input with text"></a><br>Search input with text | [`docs/screenshots/assignment-1/`](docs/screenshots/assignment-1/) | [`assignment-1.webm`](docs/demo/assignment-1.webm) |
+| A2 | <img src="docs/screenshots/assignment-2/02-search-preview-clear-button.png" width="180" alt=""Searching for:" preview + ✕ clear button"><br>"Searching for:" preview + ✕ clear button | <a href="docs/screenshots/assignment-2/03-category-alert.png"><img src="docs/screenshots/assignment-2/03-category-alert.png" width="180" alt="Category tap → Alert"></a><br>Category tap → Alert | [`docs/screenshots/assignment-2/`](docs/screenshots/assignment-2/) | [`assignment-2.webm`](docs/demo/assignment-2.webm) |
+| A3 | <a href="docs/screenshots/assignment-3/02-category-screen.png"><img src="docs/screenshots/assignment-3/02-category-screen.png" width="180" alt="Dynamic /category/[id] screen"></a><br>Dynamic /category/[id] screen | <a href="docs/screenshots/assignment-3/03-category-999-not-found.png"><img src="docs/screenshots/assignment-3/03-category-999-not-found.png" width="180" alt="/category/999 → Category not found"></a><br>/category/999 → Category not found | [`docs/screenshots/assignment-3/`](docs/screenshots/assignment-3/) | [`assignment-3.webm`](docs/demo/assignment-3.webm) |
+| A4 | <a href="docs/screenshots/assignment-4/01-product-cards.png"><img src="docs/screenshots/assignment-4/01-product-cards.png" width="180" alt="ProductCards for Stationery"></a><br>ProductCards for Stationery | <a href="docs/screenshots/assignment-4/02-add-alert.png"><img src="docs/screenshots/assignment-4/02-add-alert.png" width="180" alt="ADD → product-specific alert"></a><br>ADD → product-specific alert | [`docs/screenshots/assignment-4/`](docs/screenshots/assignment-4/) | [`assignment-4.webm`](docs/demo/assignment-4.webm) |
+| A5 | <a href="docs/screenshots/assignment-5/01-flatlist-two-column-grid.png"><img src="docs/screenshots/assignment-5/01-flatlist-two-column-grid.png" width="180" alt="FlatList 2-column grid"></a><br>FlatList 2-column grid | <a href="docs/screenshots/assignment-5/02-empty-category.png"><img src="docs/screenshots/assignment-5/02-empty-category.png" width="180" alt="Empty category (Lab Safety Gear)"></a><br>Empty category (Lab Safety Gear) | [`docs/screenshots/assignment-5/`](docs/screenshots/assignment-5/) | [`assignment-5.webm`](docs/demo/assignment-5.webm) |
+| A6 | <a href="docs/screenshots/assignment-6/02-sql-constraint-tests.png"><img src="docs/screenshots/assignment-6/02-sql-constraint-tests.png" width="260" alt="Constraint tests on the live DB"></a><br>Constraint tests on the live DB | <a href="docs/screenshots/assignment-6/03-sql-rls-and-identity.png"><img src="docs/screenshots/assignment-6/03-sql-rls-and-identity.png" width="260" alt="RLS enabled + generated id"></a><br>RLS enabled + generated id | [`docs/screenshots/assignment-6/`](docs/screenshots/assignment-6/) | [`assignment-6.webm`](docs/demo/assignment-6.webm) |
+| A7 | <a href="docs/screenshots/assignment-7/02-sql-seed-and-counts.png"><img src="docs/screenshots/assignment-7/02-sql-seed-and-counts.png" width="260" alt="Seed result + LEFT JOIN counts"></a><br>Seed result + LEFT JOIN counts | <a href="docs/screenshots/assignment-7/03-sql-queries.png"><img src="docs/screenshots/assignment-7/03-sql-queries.png" width="260" alt="Q2–Q7 query results"></a><br>Q2–Q7 query results | [`docs/screenshots/assignment-7/`](docs/screenshots/assignment-7/) | [`assignment-7.webm`](docs/demo/assignment-7.webm) |
+| A8 | <a href="docs/screenshots/assignment-8/02-sql-permissions.png"><img src="docs/screenshots/assignment-8/02-sql-permissions.png" width="260" alt="Grants + policies (V1–V4)"></a><br>Grants + policies (V1–V4) | <a href="docs/screenshots/assignment-8/03-rest-api-tests.png"><img src="docs/screenshots/assignment-8/03-rest-api-tests.png" width="260" alt="REST API with publishable key (redacted)"></a><br>REST API with publishable key (redacted) | [`docs/screenshots/assignment-8/`](docs/screenshots/assignment-8/) | [`assignment-8.webm`](docs/demo/assignment-8.webm) |
+| A9 | <a href="docs/screenshots/assignment-9/01-live-categories.png"><img src="docs/screenshots/assignment-9/01-live-categories.png" width="180" alt="Live categories from Supabase"></a><br>Live categories from Supabase | <a href="docs/screenshots/assignment-9/02-error-wrong-url.png"><img src="docs/screenshots/assignment-9/02-error-wrong-url.png" width="180" alt="Error state: wrong project URL"></a><br>Error state: wrong project URL | [`docs/screenshots/assignment-9/`](docs/screenshots/assignment-9/) | [`assignment-9.webm`](docs/demo/assignment-9.webm) |
+| A10 | <a href="docs/screenshots/assignment-10/03-odd-count-spacer-cell.png"><img src="docs/screenshots/assignment-10/03-odd-count-spacer-cell.png" width="180" alt="Odd count (5): last card half-width"></a><br>Odd count (5): last card half-width | <a href="docs/screenshots/assignment-10/07-db-edit-reflected.png"><img src="docs/screenshots/assignment-10/07-db-edit-reflected.png" width="180" alt="DB edit shown after reopen"></a><br>DB edit shown after reopen | [`docs/screenshots/assignment-10/`](docs/screenshots/assignment-10/) | [`assignment-10.webm`](docs/demo/assignment-10.webm) |
