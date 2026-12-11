@@ -89,6 +89,20 @@ npx tsc --noEmit      # TypeScript check
 - Dry run on local PostgreSQL: as `anon`, SELECT works and UPDATE / INSERT / DELETE fail with
   "permission denied"; hiding one product reduces visible products from 17 to 16.
 
+### Assignment 9 — Expo + Supabase: live Home categories
+- Installed `@supabase/supabase-js`. `utils/supabase.ts` creates the client from
+  `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` (publishable key only). If either is
+  missing it exports `supabase = null` and a readable `supabaseConfigError` message — no crash.
+- `.env.example` has blank values; `.env*` is git-ignored.
+- `Category` type moved to `src/types/category.ts`.
+- Home uses `useState` + `useEffect` (empty dependency array → once per mount) to run
+  `supabase.from('category').select('id, name, image')`, normalises `id` to a string, and ignores
+  late results after unmount (`cancelled` flag). It shows **loading**, **error** and **empty**
+  states; otherwise the same `CategoryCard` grid. There is no silent fallback to local data.
+- **Temporary limitation (A9 checkpoint):** the Category screen still reads the local
+  `src/data/categories.ts` / `products.ts`. Their IDs (1–6) match what `database/seed.sql` produces on a
+  fresh project; if your IDs differ, edit the local IDs to match. A10 removes the local data.
+
 ## Database schema (Supabase / PostgreSQL)
 
 ```text
@@ -129,6 +143,13 @@ pack-size label like "150 g". `stock` (units in the store) is different from `qu
 7. Postman: import `postman/CampusStore.postman_collection.json` (and the environment file), fill in
    your URL + **publishable** key locally, set `CATEGORY_ID`, `PRODUCT_ID`, `PRODUCT_PRICE`, run all
    requests and record results in `docs/evidence/A8.md`. Do not export/commit the filled-in values.
+8. App: `cp .env.example .env`, paste your project URL and **publishable** key, then
+   `npx expo start -c` (restart is needed after changing `.env`).
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=<your-publishable-key>
+```
 
 ## Security model
 
@@ -156,7 +177,8 @@ Root Stack (src/app/_layout.tsx)
  │    └─ Explore  /explore   src/app/(tabs)/explore.tsx
  └─ category/[id]  /category/:id   src/app/category/[id].tsx  (pushed on top, has Back)
 
-Home → tap CategoryCard → onPress(category) → router.push('/category/[id]', { id })
+Home (useEffect → Supabase category rows → Category[] with string ids)
+     → tap CategoryCard → onPress(category) → router.push('/category/[id]', { id })
      → CategoryScreen → useLocalSearchParams → categories.find → title + content
 ```
 
@@ -183,6 +205,8 @@ database/
   seed.sql             # A7: 6 categories + 17 products (re-runnable)
   queries.sql          # A7: SQL query exercises
   permissions.sql      # A8: grants, RLS SELECT policies, verification
+utils/
+  supabase.ts          # A9: Supabase client (null + readable error if .env is missing)
 postman/
   CampusStore.postman_collection.json   # A8: API tests (empty variables)
   CampusStore.postman_environment.json  # A8: empty environment template
@@ -203,9 +227,12 @@ src/
     app-tabs.web.tsx   # simple tabs for the web
     CategoryCard.tsx   # reusable category card
     ProductCard.tsx    # reusable product card
-  data/
-    categories.ts      # Category type + local category array
+  data/                # TEMPORARY until A10
+    categories.ts      # local categories (IDs aligned with seed.sql)
     products.ts        # Product type + local product array
+  types/
+    category.ts        # Category type
+.env.example           # blank Supabase variables (real .env is git-ignored)
 ```
 
 ## TypeScript model
@@ -253,6 +280,7 @@ type Product = {
 | A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] SQL in `database/`; template [`docs/evidence/A6.md`](docs/evidence/A6.md) — fill outputs (student action) | [ ] (student action) | [ ] (student action) |
 | A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] `database/seed.sql`, `database/queries.sql`; [`docs/evidence/A7.md`](docs/evidence/A7.md) — paste outputs (student action) | [ ] (student action) | [ ] (student action) |
 | A8 | [x] tag `assignment-8` | [x] Milestones → A8 | [x] `database/permissions.sql`, `postman/`; [`docs/evidence/A8.md`](docs/evidence/A8.md) — paste Postman + SQL outputs (student action) | [ ] (student action) | [ ] (student action) |
+| A9 | [x] tag `assignment-9` | [x] Milestones → A9 | [x] tsc + SDK error-path check; [`docs/evidence/A9.md`](docs/evidence/A9.md) — manual tests (student action) | [ ] (student action) | [ ] (student action) |
 
 Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
 **two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
@@ -402,6 +430,24 @@ Acceptance cases
 - [ ] Guest write denied, values unchanged (student action — Postman requests 5 and 6)
 - [x] No private keys/tokens in code, Postman files (variables are empty) or docs
 - [x] No mobile SDK integration yet
+### A9 checklist — Expo + live Home categories
+
+Requirements
+- [x] 1. `@supabase/supabase-js` installed; root `utils/supabase.ts` uses `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`; publishable key only
+- [x] 2. `.env.example` with blank values; `.env*` ignored; missing config → readable error (`supabaseConfigError`), not a crash
+- [x] 3. `Category` moved to `src/types/category.ts` (id, name, image); ids normalised with `String(row.id)` — `src/app/(tabs)/index.tsx`
+- [x] 4. `useState` + `useEffect([])` fetch once per mount with explicit `select('id, name, image')`; handles data + error; `cancelled` flag guards stale updates
+- [x] 5. Loading / error / empty states; `CategoryCard` grid rendered from fetched state; no hard-coded cards or silent local fallback
+- [x] 6. Search preview, clear button, tabs and `router.push` navigation preserved
+- [x] 7. Category screen temporarily on local data — documented above ("Temporary limitation"); local IDs aligned with seed IDs (`src/data/categories.ts`)
+
+Acceptance cases
+- [ ] Home loads categories from your own Supabase project (student action — needs `.env`)
+- [ ] Editing a category in the DB shows up after remount without a source edit (student action — `docs/evidence/A9.md` test 3)
+- [x] Missing config and failed reads show meaningful errors (SDK error path checked in Node; see `docs/evidence/A9.md`)
+- [x] Empty catalogue path handled ("No categories in the catalogue yet."); demo steps in `docs/evidence/A9.md` test 5 (student action)
+- [x] Home interactions and navigation still work for seeded categories
+- [x] No secret key or `.env` committed
 ## Screenshots / demo
 
 > TODO (student): save screenshots in `docs/screenshots/` and link them here:
