@@ -65,6 +65,18 @@ npx tsc --noEmit      # TypeScript check
 - `database/schema-tests.sql` contains controlled tests (negative price, bad category, NULL name).
 - The app is unchanged and still uses the local arrays.
 
+### Assignment 7 — Seed and query the campus catalogue
+- `database/seed.sql`: 6 categories and 17 products. Product → category links are resolved **by
+  category name** with a JOIN (no assumed IDs). Re-running is safe (`ON CONFLICT (name) DO NOTHING`
+  for categories, `WHERE NOT EXISTS` for products). Counts: Stationery 5 (odd), Late-Night Snacks 4,
+  Study Gear 3 (odd), Bottles & Mugs 2, Hostel Room Essentials 3 (odd), Lab Safety Gear 0.
+- One product is inserted by hand in Table Editor (steps at the top of `seed.sql`).
+- `database/queries.sql`: all-rows, one-category, `ILIKE` search, `< 100` + price sort, JOIN,
+  `LEFT JOIN` count per category (shows Lab Safety Gear = 0) and a targeted image `UPDATE` by ID
+  with a verify `SELECT`.
+- All SQL was dry-run against a local PostgreSQL (PGlite) during development; expected outputs are
+  in `docs/evidence/A7.md`.
+
 ## Database schema (Supabase / PostgreSQL)
 
 ```text
@@ -97,6 +109,9 @@ pack-size label like "150 g". `stock` (units in the store) is different from `qu
 3. SQL Editor → run `database/schema.sql` once.
 4. Optional: run the blocks in `database/schema-tests.sql` one by one and copy the error messages
    into `docs/evidence/A6.md`.
+5. Seed: follow the 3 steps at the top of `database/seed.sql` (categories → one manual Table Editor
+   product insert → whole file). Then run `database/queries.sql` and record results in
+   `docs/evidence/A7.md`.
 
 ## Navigation flow
 
@@ -131,6 +146,8 @@ Recorded results: [`docs/evidence/A5.md`](docs/evidence/A5.md).
 database/
   schema.sql           # A6: tables, constraints, RLS
   schema-tests.sql     # A6: controlled constraint tests
+  seed.sql             # A7: 6 categories + 17 products (re-runnable)
+  queries.sql          # A7: SQL query exercises
 docs/
   evidence/            # per-milestone test evidence (fill in, redacted)
   screenshots/         # student screenshots
@@ -182,8 +199,9 @@ type Product = {
 10. **ADD is only an Alert** — cart state/storage weren't taught yet; the brief asks for a placeholder.
 
 ## Known limitations
-- Category images are temporary placeholder PNGs from `placehold.co`; they need internet.
-  If one fails, the card shows a letter fallback.
+- All category/product images (app data and `database/seed.sql`) are **temporary** placeholder PNGs
+  from `placehold.co` (text on a coloured background, not real photos); they need internet. If one
+  fails, the cards show a fallback instead of a blank box.
 
 ## Submission checklist
 
@@ -195,6 +213,7 @@ type Product = {
 | A4 | [x] tag `assignment-4` | [x] Milestones → A4 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
 | A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [ ] (student action) | [ ] (student action) |
 | A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] SQL in `database/`; template [`docs/evidence/A6.md`](docs/evidence/A6.md) — fill outputs (student action) | [ ] (student action) | [ ] (student action) |
+| A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] `database/seed.sql`, `database/queries.sql`; [`docs/evidence/A7.md`](docs/evidence/A7.md) — paste outputs (student action) | [ ] (student action) | [ ] (student action) |
 
 Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
 **two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
@@ -309,6 +328,23 @@ Acceptance cases
 - [x] NOT NULL, negative price and invalid category are rejected — tests 1–3 in `database/schema-tests.sql` (record results in `docs/evidence/A6.md` — student action)
 - [x] RLS enabled; no private credentials in any file
 - [x] A5 app unchanged, still on local arrays
+### A7 checklist — Seed and query
+
+Requirements
+- [x] 1. ≥5 original campus categories (6) — `database/seed.sql`
+- [x] 2. ≥15 distinct products (17), ≥2 per populated category, odd counts (5 and 3) — `database/seed.sql`
+- [x] 3. Category IDs resolved from names via JOIN; no sequential-ID assumptions — `database/seed.sql`
+- [x] 4. Numeric prices, meaningful pack sizes, HTTPS image URLs; placeholders labelled TEMPORARY — `database/seed.sql`
+- [ ] 5. Seed SQL saved (`database/seed.sql`) ✔; one manual Table Editor insert + batch insert without duplicates (student action — steps at top of `seed.sql`; duplicates prevented by `ON CONFLICT` / `WHERE NOT EXISTS`)
+- [x] 6. Separate query file answering every listed question (Q1–Q7) — `database/queries.sql`
+- [ ] 7. Document query results (student action — `docs/evidence/A7.md`, expected values pre-filled); no destructive bulk updates (only the single-row `UPDATE ... WHERE id = (...)`) ✔
+
+Acceptance cases
+- [x] Category/product counts met; every product references a valid category (FK + JOIN on name)
+- [x] Odd-count categories exist (Stationery 5, Study Gear 3, Hostel Room Essentials 3)
+- [x] Filter, search, sort, JOIN and aggregate queries verified on a local PostgreSQL dry run (expected results in `docs/evidence/A7.md`)
+- [x] Targeted update changes only one record (subquery must return one id)
+- [x] No credentials in SQL; app unchanged
 ## Screenshots / demo
 
 > TODO (student): save screenshots in `docs/screenshots/` and link them here:
