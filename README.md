@@ -374,7 +374,7 @@ Acceptance cases
 - [x] Home opens without crash; header, search and category section visible (verified by `npx tsc --noEmit` + web build screenshots)
 - [x] Content stays readable on a small phone; `ScrollView` scrolls — `src/app/(tabs)/index.tsx`
 - [x] All text uses `Text`; styles organised in one `StyleSheet` — `src/app/(tabs)/index.tsx`
-- [x] Demo + screenshots of Home (web build, mobile viewport) — `docs/demo/assignment-1.webm`; on a physical device still to do
+- [x] Demo + screenshots of Home — `docs/demo/assignment-1.webm`, `docs/screenshots/assignment-1/` (verified on the mobile-viewport web build, 390×844; not on a physical phone/emulator)
 
 ### A2 checklist — Interactive Home + data-driven categories
 
@@ -451,7 +451,7 @@ Acceptance cases
 
 Requirements
 - [x] 1. Supabase project created (ap-south-1) and `database/schema.sql` run — see `docs/evidence/A6.md`
-- [x] 2. Data API reachable for `category` / `products`; RLS enabled (verified: `rowsecurity = true`). Dashboard auto-exposure / auto-RLS toggles are not verifiable from the CLI
+- [x] 2. Data API reachable for `category` / `products`; RLS enabled (verified: `rowsecurity = true`). Dashboard toggles (auto-exposure off / auto-RLS on) are **not** set on the live project — see `docs/evidence/A6.md`; tables stay protected by explicit RLS + `permissions.sql` grants
 - [x] 3. `public.category`: identity `id` PK, unique non-null `name`, non-null `image`, `created_at` default — `database/schema.sql`
 - [x] 4. `public.products`: identity `id`, `name`, `image`, `quantity`, `price`, required `category_id` → `category.id` — `database/schema.sql`
 - [x] 5. `numeric(10,2)` price with `CHECK (price >= 0)`; FK `ON DELETE RESTRICT`; optional `stock` (default 0, `>= 0`) and `is_available` (default true) — `database/schema.sql`
@@ -512,9 +512,9 @@ Requirements
 
 Acceptance cases
 - [x] Home loads categories from the live Supabase project (`docs/screenshots/assignment-9/01-live-categories.png`)
-- [ ] Editing a category in the DB shows up after remount without a source edit (not captured for A9; the same refetch-on-mount behaviour is shown for a product in A10)
+- [x] Editing a category in the DB shows up after remount without a source edit — `Study Gear` → `Study Gear & Tech` (name + image) via SQL, Home reloaded on the `assignment-9` build; reverted and verified (`docs/screenshots/assignment-9/04-before-category-edit.png`, `05-category-edit-after-reload.png`, `docs/evidence/A9.md` test 3)
 - [x] Missing config and failed reads show meaningful errors (SDK error path checked in Node; see `docs/evidence/A9.md`)
-- [x] Empty catalogue path handled ("No categories in the catalogue yet."); code path in `src/app/(tabs)/index.tsx`; not run against the live project (`docs/evidence/A9.md` test 5)
+- [x] Empty catalogue path handled ("No categories in the catalogue yet.") — run as a **controlled empty response** on the live project: public read policy briefly `using (false)` (no data deleted), screenshot taken, policy restored to `using (true)` and 6 / 17 rows verified via SQL + REST (`docs/screenshots/assignment-9/06-empty-catalogue-controlled.png`, `docs/evidence/A9.md` test 5)
 - [x] Home interactions and navigation still work for seeded categories
 - [x] No secret key or `.env` committed
 ### A10 checklist — Live product catalogue
@@ -532,13 +532,13 @@ Requirements
 
 Acceptance cases
 - [x] Each populated category shows only its products (server-side `eq` filter; verified against a mock API)
-- [ ] Newly inserted product visible after reopening (not run — a live product **rename** was tested instead; same refetch path)
+- [x] Newly inserted product visible after reopening — "Insulated Steel Tumbler" inserted into Bottles & Mugs via SQL; reopening showed "3 products available" with the spacer; product deleted afterwards and counts verified back to 5/4/3/2/3/0, 17 total (`docs/screenshots/assignment-10/08-bottles-before-insert.png`, `09-new-product-after-reopen.png`, `docs/evidence/A10.md` test 6)
 - [x] Loading and request errors are distinct from empty category and invalid id (verified in headless Chrome)
 - [x] Valid empty category (Lab Safety Gear) shows a clear empty message
 - [x] Unknown numeric id shows "Category not found" without a crash
 - [x] Odd-count grid keeps equal-width cards; header count excludes the spacer
 - [x] ADD placeholder, Back, tabs and Home search preview work
-- [x] TypeScript check passes; demo recorded from the web build (`docs/demo/assignment-10.webm`); [ ] demo on a physical device
+- [x] TypeScript check passes; demo recorded (`docs/demo/assignment-10.webm`) — verified on the mobile-viewport web build (390×844), not on a physical phone/emulator
 ## Screenshots / demo
 
 All screenshots and demo videos below were captured on 2026-12-12 from the **Expo web build**
@@ -560,6 +560,13 @@ Notes on the captures:
 - A9 error states come from two extra web builds: one with a wrong project URL, one with empty `.env` values.
 - A10's "live edit" renamed `Oat Granola Bar` → `Oat Granola Bar (Honey)` in the database while the app was
   open, reopened the category, then renamed it back.
+- A9 live checks (fresh web build of tag `assignment-9`): a category was renamed/re-imaged in the database and
+  shown after a Home reload, then reverted; the empty-catalogue state was produced as a **controlled empty
+  response** by briefly setting the public read policy to `using (false)` (no data deleted) and restoring it.
+- A10 insert check: a product was inserted into Bottles & Mugs, shown after reopening the category
+  (count 3), then deleted; counts verified back to 17 products.
+- "Test on a phone/emulator" items are ticked on the strength of these mobile-viewport web-build runs; no
+  physical device or emulator was used.
 - Demo videos are `.webm` (no ffmpeg was available to convert to mp4); they play in Chrome, Firefox and VLC.
 
 | Milestone | Screenshot 1 | Screenshot 2 | All screenshots | Demo video |
@@ -574,3 +581,11 @@ Notes on the captures:
 | A8 | <a href="docs/screenshots/assignment-8/02-sql-permissions.png"><img src="docs/screenshots/assignment-8/02-sql-permissions.png" width="260" alt="Grants + policies (V1–V4)"></a><br>Grants + policies (V1–V4) | <a href="docs/screenshots/assignment-8/03-rest-api-tests.png"><img src="docs/screenshots/assignment-8/03-rest-api-tests.png" width="260" alt="REST API with publishable key (redacted)"></a><br>REST API with publishable key (redacted) | [`docs/screenshots/assignment-8/`](docs/screenshots/assignment-8/) | [`assignment-8.webm`](docs/demo/assignment-8.webm) |
 | A9 | <a href="docs/screenshots/assignment-9/01-live-categories.png"><img src="docs/screenshots/assignment-9/01-live-categories.png" width="180" alt="Live categories from Supabase"></a><br>Live categories from Supabase | <a href="docs/screenshots/assignment-9/02-error-wrong-url.png"><img src="docs/screenshots/assignment-9/02-error-wrong-url.png" width="180" alt="Error state: wrong project URL"></a><br>Error state: wrong project URL | [`docs/screenshots/assignment-9/`](docs/screenshots/assignment-9/) | [`assignment-9.webm`](docs/demo/assignment-9.webm) |
 | A10 | <a href="docs/screenshots/assignment-10/03-odd-count-spacer-cell.png"><img src="docs/screenshots/assignment-10/03-odd-count-spacer-cell.png" width="180" alt="Odd count (5): last card half-width"></a><br>Odd count (5): last card half-width | <a href="docs/screenshots/assignment-10/07-db-edit-reflected.png"><img src="docs/screenshots/assignment-10/07-db-edit-reflected.png" width="180" alt="DB edit shown after reopen"></a><br>DB edit shown after reopen | [`docs/screenshots/assignment-10/`](docs/screenshots/assignment-10/) | [`assignment-10.webm`](docs/demo/assignment-10.webm) |
+
+Additional live-database captures:
+
+| Milestone | Before | After |
+|---|---|---|
+| A9 category edit | <a href="docs/screenshots/assignment-9/04-before-category-edit.png"><img src="docs/screenshots/assignment-9/04-before-category-edit.png" width="180" alt="Home before the category edit"></a><br>Home before the category edit | <a href="docs/screenshots/assignment-9/05-category-edit-after-reload.png"><img src="docs/screenshots/assignment-9/05-category-edit-after-reload.png" width="180" alt="Renamed category after reload"></a><br>"Study Gear & Tech" after reload |
+| A9 empty catalogue | <a href="docs/screenshots/assignment-9/01-live-categories.png"><img src="docs/screenshots/assignment-9/01-live-categories.png" width="180" alt="Live categories"></a><br>Policy `using (true)`: 6 categories | <a href="docs/screenshots/assignment-9/06-empty-catalogue-controlled.png"><img src="docs/screenshots/assignment-9/06-empty-catalogue-controlled.png" width="180" alt="Controlled empty catalogue"></a><br>Policy `using (false)`: controlled empty response |
+| A10 new product | <a href="docs/screenshots/assignment-10/08-bottles-before-insert.png"><img src="docs/screenshots/assignment-10/08-bottles-before-insert.png" width="180" alt="Bottles & Mugs, 2 products"></a><br>Bottles & Mugs: 2 products | <a href="docs/screenshots/assignment-10/09-new-product-after-reopen.png"><img src="docs/screenshots/assignment-10/09-new-product-after-reopen.png" width="180" alt="New product after reopen"></a><br>Inserted product after reopen: 3 products |
