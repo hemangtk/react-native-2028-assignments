@@ -77,6 +77,18 @@ npx tsc --noEmit      # TypeScript check
 - All SQL was dry-run against a local PostgreSQL (PGlite) during development; expected outputs are
   in `docs/evidence/A7.md`.
 
+### Assignment 8 — Secure and test the Data API
+- `database/permissions.sql`: revokes everything from `anon` / `authenticated`, grants **SELECT
+  only**, keeps RLS on, and creates two SELECT policies (all categories; only products with
+  `is_available = true`). Policies are dropped-if-exists first, so re-running never duplicates them.
+  Ends with verification queries (`pg_tables`, `information_schema.role_table_grants`,
+  `has_table_privilege`, `pg_policies`) and an optional hide/restore `is_available` demo.
+- `postman/`: collection + environment with **empty** `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`
+  variables: GET categories, GET products, GET by `category_id=eq.X`, GET `price=lt.100&order=price.asc`,
+  a no-op PATCH that must be denied, and a re-check GET.
+- Dry run on local PostgreSQL: as `anon`, SELECT works and UPDATE / INSERT / DELETE fail with
+  "permission denied"; hiding one product reduces visible products from 17 to 16.
+
 ## Database schema (Supabase / PostgreSQL)
 
 ```text
@@ -112,6 +124,28 @@ pack-size label like "150 g". `stock` (units in the store) is different from `qu
 5. Seed: follow the 3 steps at the top of `database/seed.sql` (categories → one manual Table Editor
    product insert → whole file). Then run `database/queries.sql` and record results in
    `docs/evidence/A7.md`.
+6. Permissions: Data API settings → expose the `public` schema and only `category` + `products`;
+   then run `database/permissions.sql` and paste the V1–V4 outputs into `docs/evidence/A8.md`.
+7. Postman: import `postman/CampusStore.postman_collection.json` (and the environment file), fill in
+   your URL + **publishable** key locally, set `CATEGORY_ID`, `PRODUCT_ID`, `PRODUCT_PRICE`, run all
+   requests and record results in `docs/evidence/A8.md`. Do not export/commit the filled-in values.
+
+## Security model
+
+| Thing | Where it lives | Why |
+|---|---|---|
+| Project URL | `.env` → `EXPO_PUBLIC_SUPABASE_URL`, Postman variable | Public address of the API |
+| Publishable key (`sb_publishable_...`, or legacy `anon`) | `.env` → `EXPO_PUBLIC_SUPABASE_KEY`, Postman `apikey` header | Safe to ship in the app: it only identifies the project. Requests run as the `anon` role, limited by grants + RLS |
+| Secret / service-role key | **Never in this repo or app** | Bypasses RLS — anyone who unpacks the app bundle could change prices |
+| Database password | **Never in this repo or app** | Full database access; only for trusted servers / the dashboard |
+
+Three separate layers protect the catalogue:
+1. **Exposure** — Data API settings decide which tables the REST API can reach (`category`, `products`).
+2. **Grants** — which *operations* a role may run. `anon`/`authenticated` have `SELECT` only.
+3. **RLS policies** — which *rows* a permitted query returns. Categories: all; products: `is_available = true`.
+
+A query in the SQL Editor runs as a privileged role, so it does **not** prove what the public API
+allows — that is why Postman tests use the publishable key.
 
 ## Navigation flow
 
@@ -148,6 +182,10 @@ database/
   schema-tests.sql     # A6: controlled constraint tests
   seed.sql             # A7: 6 categories + 17 products (re-runnable)
   queries.sql          # A7: SQL query exercises
+  permissions.sql      # A8: grants, RLS SELECT policies, verification
+postman/
+  CampusStore.postman_collection.json   # A8: API tests (empty variables)
+  CampusStore.postman_environment.json  # A8: empty environment template
 docs/
   evidence/            # per-milestone test evidence (fill in, redacted)
   screenshots/         # student screenshots
@@ -214,6 +252,7 @@ type Product = {
 | A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [ ] (student action) | [ ] (student action) |
 | A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] SQL in `database/`; template [`docs/evidence/A6.md`](docs/evidence/A6.md) — fill outputs (student action) | [ ] (student action) | [ ] (student action) |
 | A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] `database/seed.sql`, `database/queries.sql`; [`docs/evidence/A7.md`](docs/evidence/A7.md) — paste outputs (student action) | [ ] (student action) | [ ] (student action) |
+| A8 | [x] tag `assignment-8` | [x] Milestones → A8 | [x] `database/permissions.sql`, `postman/`; [`docs/evidence/A8.md`](docs/evidence/A8.md) — paste Postman + SQL outputs (student action) | [ ] (student action) | [ ] (student action) |
 
 Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
 **two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
@@ -345,6 +384,24 @@ Acceptance cases
 - [x] Filter, search, sort, JOIN and aggregate queries verified on a local PostgreSQL dry run (expected results in `docs/evidence/A7.md`)
 - [x] Targeted update changes only one record (subquery must return one id)
 - [x] No credentials in SQL; app unchanged
+### A8 checklist — Secure and test the Data API
+
+Requirements
+- [ ] 1. Locate project URL + publishable key (student action); why the DB password / secret key never go in the client is explained in "Security model" ✔
+- [ ] 2. Enable Data API for `category` and `products`, verify `public` exposure (student action, dashboard)
+- [x] 3. `anon` + `authenticated`: SELECT only; no INSERT/UPDATE/DELETE — `database/permissions.sql`
+- [x] 4. RLS kept on; SELECT policies (products limited to `is_available = true`) — `database/permissions.sql`
+- [x] 5. Permission/policy SQL saved; verification queries V1–V4; `drop policy if exists` avoids duplicates — `database/permissions.sql`
+- [ ] 6. Postman with publishable key in `apikey` header: GET categories / products / by category / price filter+sort — collection ready in `postman/` ✔; running it is a student action
+- [ ] 7. No-op PATCH with the guest key denied, product unchanged; is_available hide/restore demo — requests 5–6 + SQL steps A/B ready ✔; running them is a student action
+- [ ] 8. Redacted request/response evidence + exposure vs grants vs RLS explanation — template + explanation in `docs/evidence/A8.md` ✔; filling results is a student action
+
+Acceptance cases
+- [ ] Public GETs return expected JSON; category filter works (student action — expected values in `docs/evidence/A8.md`)
+- [x] Both client roles read-only; RLS on (verified in local PostgreSQL dry run; re-check V1–V4 on Supabase)
+- [ ] Guest write denied, values unchanged (student action — Postman requests 5 and 6)
+- [x] No private keys/tokens in code, Postman files (variables are empty) or docs
+- [x] No mobile SDK integration yet
 ## Screenshots / demo
 
 > TODO (student): save screenshots in `docs/screenshots/` and link them here:
