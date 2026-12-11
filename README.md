@@ -8,9 +8,12 @@ hostel room essentials. It is a browsing interface only — there is no checkout
 
 ```bash
 npm install
-npx expo start        # press a (Android), i (iOS) or scan the QR code with Expo Go
+cp .env.example .env  # then paste your Supabase URL + publishable key (see "Supabase setup")
+npx expo start -c     # press a (Android), i (iOS) or scan the QR code with Expo Go
 npx tsc --noEmit      # TypeScript check
 ```
+
+Without a `.env` the app still opens and shows a readable "Supabase is not configured" message.
 
 ## Milestones
 
@@ -103,6 +106,20 @@ npx tsc --noEmit      # TypeScript check
   `src/data/categories.ts` / `products.ts`. Their IDs (1–6) match what `database/seed.sql` produces on a
   fresh project; if your IDs differ, edit the local IDs to match. A10 removes the local data.
 
+### Assignment 10 — Live product catalogue
+- `Product` moved to `src/types/product.ts` with `category_id` (replaces `categoryId`).
+- `src/app/category/[id].tsx` now loads everything from Supabase with `Promise.all`:
+  category details via `.eq('id', id).maybeSingle()` and products via `.eq('category_id', id)`.
+  The effect depends on `[id]`, so it refetches when the route changes; it resets old
+  category/products first and ignores stale responses (`cancelled` flag).
+- Four distinct states: **loading**, **request error**, **category not found** and a valid
+  **empty** category (`ListEmptyComponent`). A non-numeric id like `/category/abc` is "not found"
+  immediately, without a query.
+- IDs are normalised to strings, `price` to a number (`numeric` can arrive as `"60.00"`).
+- Odd product counts: one invisible **layout-only spacer cell** keeps the last card half-width.
+  The header count uses the real products array, never the spacer.
+- `src/data/` deleted — all categories and products now come from Supabase. ADD is still only an alert.
+
 ## Database schema (Supabase / PostgreSQL)
 
 ```text
@@ -179,8 +196,21 @@ Root Stack (src/app/_layout.tsx)
 
 Home (useEffect → Supabase category rows → Category[] with string ids)
      → tap CategoryCard → onPress(category) → router.push('/category/[id]', { id })
-     → CategoryScreen → useLocalSearchParams → categories.find → title + content
+     → CategoryScreen → useLocalSearchParams → id
+          → Promise.all([ category .eq('id').maybeSingle(), products .eq('category_id') ])
+          → loading | error | Category not found | FlatList (2 columns, ProductCard, empty state)
 ```
+
+## Architecture
+
+```text
+React Native screens ──(supabase-js, publishable key)──► Supabase Data API (HTTPS, PostgREST)
+                                                              │  grants + RLS checked here
+                                                              ▼
+                                                      PostgreSQL: category 1 ── * products
+```
+
+The app never connects to PostgreSQL directly and never holds a password or secret key.
 
 ## Test scenarios
 
@@ -188,13 +218,22 @@ Home (useEffect → Supabase category rows → Category[] with string ids)
 |---|---|---|
 | Controlled search | Type "pens" | ✕ button + "Searching for: pens" |
 | Clear search | Press ✕ | Input empty, preview hidden |
-| Category with products | Tap Stationery | Title "Stationery", 2 products in a 2-column grid |
-| ADD placeholder | Press ADD on a product | Alert names that exact product |
+| Live categories | Open app with `.env` set | Spinner, then 6 categories from Supabase |
+| Missing config | Remove `.env`, restart `-c` | "Supabase is not configured…" message, no crash |
+| Request error | Wrong project URL in `.env` | Error box with the request message |
+| Category with odd count | Tap Stationery (5 products) | "5 products available"; last card stays half-width |
+| Category with even count | Tap Late-Night Snacks (4) | 2 full rows |
+| ADD placeholder | Press ADD on a product | Alert names that exact product; nothing written to the DB |
 | Valid empty category | Tap Lab Safety Gear | "0 products available" + "No products here yet" |
-| Invalid category | Open `/category/999` | Separate "Category not found" view, no crash |
-| Back / tabs | Press Back, switch tabs | Returns to Home; tabs work |
+| Invalid numeric id | Open `/category/999` | Separate "Category not found" view, no crash |
+| Invalid non-numeric id | Open `/category/abc` | "Category not found" without any request |
+| Switching categories | Back, then open another category | New title/products, no flash of the old list |
+| Live update | Change a product price/name/image in Table Editor, reopen its category | New value shown, no source edit |
+| New product | Insert a product in Table Editor, reopen its category | Product appears, count +1 |
+| Back / tabs | Press Back, switch tabs | Returns to Home; tabs and search preview work |
 
-Recorded results: [`docs/evidence/A5.md`](docs/evidence/A5.md).
+Recorded results: [`docs/evidence/A5.md`](docs/evidence/A5.md) (local data),
+[`docs/evidence/A9.md`](docs/evidence/A9.md), [`docs/evidence/A10.md`](docs/evidence/A10.md).
 
 ## Folder structure
 
@@ -227,28 +266,31 @@ src/
     app-tabs.web.tsx   # simple tabs for the web
     CategoryCard.tsx   # reusable category card
     ProductCard.tsx    # reusable product card
-  data/                # TEMPORARY until A10
-    categories.ts      # local categories (IDs aligned with seed.sql)
-    products.ts        # Product type + local product array
   types/
     category.ts        # Category type
+    product.ts         # Product type
 .env.example           # blank Supabase variables (real .env is git-ignored)
 ```
 
-## TypeScript model
+## TypeScript models
 
 ```ts
+// src/types/category.ts
 type Category = { id: string; name: string; image: string };
 
+// src/types/product.ts
 type Product = {
   id: string;
-  categoryId: string; // → Category.id
   name: string;
-  price: number;      // rupees as a number; ₹ is added in the UI
-  quantity: string;   // pack size, e.g. "150 g"
   image: string;
+  category_id: string; // → Category.id  (was categoryId with local data, A4–A9)
+  quantity: string;    // pack size, e.g. "150 g"
+  price: number;       // rupees as a number; ₹ is added in the UI
 };
 ```
+
+Database ids are `bigint` numbers; the app converts them with `String(...)` because route params
+are strings. `price` (`numeric`) is converted with `Number(...)`.
 
 ## Viva notes (A1–A5)
 
@@ -263,10 +305,33 @@ type Product = {
 9. **FlatList vs ScrollView + map** — FlatList only renders what's near the screen (virtualised), better for long lists; it also gives grid/header/empty props.
 10. **ADD is only an Alert** — cart state/storage weren't taught yet; the brief asks for a placeholder.
 
+## Viva notes (A6–A10)
+
+1. **Hosted DB vs bundled arrays** — the shop can change the catalogue in one place; every app sees it without a new release.
+2. **Supabase vs PostgreSQL** — PostgreSQL is the database engine; Supabase is the platform around it (hosting, dashboard, auto-generated Data API, keys).
+3. **Primary/foreign keys** — the PK uniquely identifies each row; the FK forces every `products.category_id` to match a real category, and `ON DELETE RESTRICT` stops orphaning products.
+4. **Numeric price, text quantity** — price is used in maths/sorting/filters (`< 100`); quantity is just a label like "150 g".
+5. **Grant vs RLS** — a grant says which *operations* a role may run on a table; an RLS policy says which *rows* it can see/affect.
+6. **Publishable key in the bundle** — it only identifies the project; real protection comes from grants + RLS, so it is safe to be public.
+7. **Test with the guest key** — the secret key bypasses RLS, so it would "prove" nothing about what real users can do.
+8. **SQL Editor ≠ API proof** — the SQL Editor runs as a privileged role; only a request with the publishable key shows the public view.
+9. **useEffect dependency array** — `[]` runs once per mount (Home); `[id]` re-runs whenever the route id changes (Category).
+10. **eq / maybeSingle vs filter / find** — `eq` filters on the server so only matching rows travel; `maybeSingle` returns one object or `null` (like `find` returns one item or `undefined`).
+11. **Normalising ids** — the DB returns numbers but route params are strings; converting keeps `===` comparisons, keys and `router.push` consistent.
+12. **Promise.all** — the category and product queries are independent, so both run at once and we wait for both.
+13. **Distinct states** — loading (wait), error (request failed — maybe retry), not found (bad id) and empty (real category, no products) need different messages.
+14. **Spacer cell** — it only fixes the grid layout; it's never saved, never counted and never a product.
+15. **Does ADD write to the DB?** — No. It only shows an alert; client roles don't even have INSERT/UPDATE grants.
+
 ## Known limitations
-- All category/product images (app data and `database/seed.sql`) are **temporary** placeholder PNGs
+- All category/product images (`database/seed.sql`) are **temporary** placeholder PNGs
   from `placehold.co` (text on a coloured background, not real photos); they need internet. If one
-  fails, the cards show a fallback instead of a blank box.
+  fails, the cards show a fallback instead of a blank box. Third-party image hosts can change or
+  block requests; owned storage (Supabase Storage) is a later topic. Native `Image` cannot show SVG
+  placeholders, so only `/png` URLs are used.
+- Products with `is_available = false` are hidden by the RLS policy, so they do not appear or count.
+- The search bar is a preview only (no product search), as the brief requires.
+- No cart, login or offline cache (out of scope).
 
 ## Submission checklist
 
@@ -281,6 +346,7 @@ type Product = {
 | A7 | [x] tag `assignment-7` | [x] Milestones → A7 | [x] `database/seed.sql`, `database/queries.sql`; [`docs/evidence/A7.md`](docs/evidence/A7.md) — paste outputs (student action) | [ ] (student action) | [ ] (student action) |
 | A8 | [x] tag `assignment-8` | [x] Milestones → A8 | [x] `database/permissions.sql`, `postman/`; [`docs/evidence/A8.md`](docs/evidence/A8.md) — paste Postman + SQL outputs (student action) | [ ] (student action) | [ ] (student action) |
 | A9 | [x] tag `assignment-9` | [x] Milestones → A9 | [x] tsc + SDK error-path check; [`docs/evidence/A9.md`](docs/evidence/A9.md) — manual tests (student action) | [ ] (student action) | [ ] (student action) |
+| A10 | [x] tag `assignment-10` | [x] Milestones → A10 | [x] tsc + web/android export + mock-API smoke test; [`docs/evidence/A10.md`](docs/evidence/A10.md) — manual tests (student action) | [ ] (student action) | [ ] (student action) |
 
 Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
 **two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
@@ -312,7 +378,7 @@ Acceptance cases
 Requirements
 - [x] 1. `searchQuery` with `useState`; `value` / `onChangeText`; clear button only for non-empty input — `src/app/(tabs)/index.tsx`
 - [x] 2. "Searching for: ..." preview when `trim()` is non-empty; no filtering — `src/app/(tabs)/index.tsx`
-- [x] 3. `src/data/categories.ts` exported `Category {id, name, image}` + ≥4 original campus categories (5) — `src/data/categories.ts`
+- [x] 3. `src/data/categories.ts` exported `Category {id, name, image}` + ≥4 original campus categories (see tag `assignment-2`; the file is removed in A10 as the brief requires — type now in `src/types/category.ts`, data in `database/seed.sql`)
 - [x] 4. `src/components/CategoryCard.tsx` receives `category: Category` + `onPress` callback; image, name, accessible `Pressable` (`accessibilityRole`, `accessibilityLabel`)
 - [x] 5. Home uses `categories.map` with `key={category.id}` into a 3-column `flexWrap` grid — Home `styles.categoryGrid` / `styles.categoryCell`
 - [x] 6. Category tap showed an `Alert` with the category name (A2 commit); replaced by navigation in A3 as the brief requires — `handleCategoryPress` in `src/app/(tabs)/index.tsx`
@@ -344,8 +410,8 @@ Acceptance cases
 ### A4 checklist — Product data and reusable cards
 
 Requirements
-- [x] 1. `src/data/products.ts` exports `Product {id, categoryId, name, price, quantity, image}`
-- [x] 2. 10 distinct campus products, exactly 2 in each of the 5 categories; every `categoryId` matches a real `Category.id` — `src/data/products.ts`
+- [x] 1. `src/data/products.ts` exports `Product {id, categoryId, name, price, quantity, image}` (see tag `assignment-4`; replaced by `src/types/product.ts` + Supabase in A10)
+- [x] 2. 10 distinct campus products, exactly 2 in each of the 5 categories; every `categoryId` matches a real `Category.id` — `src/data/products.ts` at tag `assignment-4`
 - [x] 3. `src/components/ProductCard.tsx` accepts `product: Product` and `onAdd: (product: Product) => void`
 - [x] 4. Shows name (`numberOfLines={2}`), image, pack size, `₹` price and an ADD `Pressable` — `ProductCard.tsx`
 - [x] 5. Category screen uses `products.filter(product => product.categoryId === id)` and renders ProductCards with `ScrollView` + `map`, `key={product.id}` — `src/app/category/[id].tsx`
@@ -364,7 +430,7 @@ Acceptance cases
 Requirements
 - [x] 1. `FlatList` with `data`, `renderItem={({ item }) => ...}`, `keyExtractor={item => item.id}`, `numColumns={2}` — `src/app/category/[id].tsx`
 - [x] 2. Consistent 2-column cards via `columnWrapperStyle`; title + count in `ListHeaderComponent`
-- [x] 3. `ListEmptyComponent` explains a valid category with zero products; test category **Lab Safety Gear** (id `6`) has no products — `src/data/categories.ts`
+- [x] 3. `ListEmptyComponent` explains a valid category with zero products; test category **Lab Safety Gear** (id `6`) has no products — `src/data/categories.ts` at tag `assignment-5` (now seeded in `database/seed.sql`)
 - [x] 4. Unknown ID shows a *different* "Category not found" view (separate early return)
 - [x] 5. ADD still only shows the product-specific alert; no cart
 - [x] 6. Back, Tabs, Home search preview and categories still work
@@ -439,7 +505,7 @@ Requirements
 - [x] 4. `useState` + `useEffect([])` fetch once per mount with explicit `select('id, name, image')`; handles data + error; `cancelled` flag guards stale updates
 - [x] 5. Loading / error / empty states; `CategoryCard` grid rendered from fetched state; no hard-coded cards or silent local fallback
 - [x] 6. Search preview, clear button, tabs and `router.push` navigation preserved
-- [x] 7. Category screen temporarily on local data — documented above ("Temporary limitation"); local IDs aligned with seed IDs (`src/data/categories.ts`)
+- [x] 7. Category screen temporarily on local data — documented above ("Temporary limitation"); local IDs aligned with seed IDs (`src/data/categories.ts` at tag `assignment-9`)
 
 Acceptance cases
 - [ ] Home loads categories from your own Supabase project (student action — needs `.env`)
@@ -448,10 +514,40 @@ Acceptance cases
 - [x] Empty catalogue path handled ("No categories in the catalogue yet."); demo steps in `docs/evidence/A9.md` test 5 (student action)
 - [x] Home interactions and navigation still work for seeded categories
 - [x] No secret key or `.env` committed
+### A10 checklist — Live product catalogue
+
+Requirements
+- [x] 1. `src/types/product.ts`: id, name, image, `category_id`, quantity, numeric price; `categoryId` replaced everywhere
+- [x] 2. `src/app/category/[id].tsx` reads the route id and queries Supabase: `maybeSingle()` for the category, `.eq('category_id', id)` for products, combined with `Promise.all`
+- [x] 3. Refetch on id change (`[id]` dependency); stale state reset; stale-response guard (`cancelled`); separate loading / error / not-found / empty states
+- [x] 4. ids → `String(...)`, price → `Number(...)`; real DB image URLs; same reusable `ProductCard`
+- [x] 5. Two-column `FlatList` with stable keys, title, real count, empty component; odd counts fixed with a layout-only spacer cell (never a DB product; excluded from the count)
+- [x] 6. `src/data/` removed; no runtime imports/fallbacks to local data
+- [x] 7. ADD is still a product-specific placeholder alert; no cart, counters, auth or persistence
+- [ ] 8. Test category switching / Back and a live DB edit (student action — `docs/evidence/A10.md`); image/network limitations documented in "Known limitations" ✔
+- [x] 9. README: architecture, schema relationship, setup, env placeholders, security model, test scenarios, screenshot section
+
+Acceptance cases
+- [x] Each populated category shows only its products (server-side `eq` filter; verified against a mock API)
+- [ ] Newly inserted product visible after reopening (student action — no source edit needed by design)
+- [x] Loading and request errors are distinct from empty category and invalid id (verified in headless Chrome)
+- [x] Valid empty category (Lab Safety Gear) shows a clear empty message
+- [x] Unknown numeric id shows "Category not found" without a crash
+- [x] Odd-count grid keeps equal-width cards; header count excludes the spacer
+- [x] ADD placeholder, Back, tabs and Home search preview work
+- [x] TypeScript check passes; [ ] Expo demo on the student's device (student action)
 ## Screenshots / demo
 
-> TODO (student): save screenshots in `docs/screenshots/` and link them here:
-> (1) Home with "Searching for: …", (2) a category's 2-column grid, (3) the empty
-> Lab Safety Gear screen, (4) the "Category not found" screen for `/category/999`, (5) the ADD alert.
+> **Student action — required for every submission (two screenshots + a 30–60 s demo per milestone).**
+> Save images in `docs/screenshots/` and replace the placeholders below. Hide keys / project refs.
 
-<!-- Example: ![Category grid](docs/screenshots/a5-category-grid.png) -->
+| Milestone | Screenshot 1 | Screenshot 2 | Demo video link |
+|---|---|---|---|
+| A1–A5 | Home with "Searching for: …" | Category 2-column grid | _(add link)_ |
+| A6 | Table Editor: both tables, RLS enabled | A failed constraint test | _(add link)_ |
+| A7 | Table Editor manual insert | LEFT JOIN count query result | _(add link)_ |
+| A8 | Postman GET by category (key hidden) | Postman denied PATCH | _(add link)_ |
+| A9 | Home loading live categories | Category renamed in DB → Home updated | _(add link)_ |
+| A10 | Odd-count grid (Stationery) | Empty (Lab Safety Gear) / not-found screens | _(add link)_ |
+
+<!-- Example: ![Category grid](docs/screenshots/a10-odd-grid.png) -->
