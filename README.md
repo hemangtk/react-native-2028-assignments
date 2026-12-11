@@ -57,6 +57,47 @@ npx tsc --noEmit      # TypeScript check
 - New test category **Lab Safety Gear** (id `6`) has zero products → shows the empty state.
 - An unknown ID shows a separate, red "Category not found" view (not the FlatList).
 
+### Assignment 6 — Supabase database schema
+- `database/schema.sql` creates `public.category` and `public.products` (identity primary keys,
+  unique non-null category name, numeric `price` with `CHECK (price >= 0)`, `category_id` foreign key
+  with `ON DELETE RESTRICT`, `created_at` defaults, optional `stock` / `is_available`) and
+  enables RLS on both. No write policies are created.
+- `database/schema-tests.sql` contains controlled tests (negative price, bad category, NULL name).
+- The app is unchanged and still uses the local arrays.
+
+## Database schema (Supabase / PostgreSQL)
+
+```text
+public.category                         public.products
+┌─────────────────────────────┐         ┌──────────────────────────────────────────┐
+│ id          bigint  PK (id) │◄───┐    │ id           bigint        PK (identity) │
+│ name        text  NOT NULL  │    └────│ category_id  bigint        FK NOT NULL   │
+│             UNIQUE          │         │ name         text          NOT NULL      │
+│ image       text  NOT NULL  │         │ quantity     text          NOT NULL      │
+│ created_at  timestamptz     │         │ price        numeric(10,2) CHECK >= 0    │
+└─────────────────────────────┘         │ image        text          NOT NULL      │
+                                        │ stock        integer       default 0, >=0│
+                                        │ is_available boolean       default true  │
+                                        │ created_at   timestamptz   default now() │
+                                        └──────────────────────────────────────────┘
+```
+
+**One-to-many relationship:** one category has many products; each product has exactly one
+`category_id`, which must match an existing `category.id` (foreign key). `ON DELETE RESTRICT`
+stops anyone deleting a category that still has products, so no product is ever orphaned.
+`price` is numeric (so we can sort/compare and never store "₹"), `quantity` is text because it is a
+pack-size label like "150 g". `stock` (units in the store) is different from `quantity`.
+
+## Supabase setup (student action)
+
+1. Create your **own** Supabase project at <https://supabase.com/dashboard> (e.g. `campusstore-yourname`).
+   Store the database password privately — it never goes in this repo.
+2. In project settings: enable the **Data API**, turn **off** automatic exposure of new tables and
+   turn **on** automatic RLS where these options are offered.
+3. SQL Editor → run `database/schema.sql` once.
+4. Optional: run the blocks in `database/schema-tests.sql` one by one and copy the error messages
+   into `docs/evidence/A6.md`.
+
 ## Navigation flow
 
 ```text
@@ -87,6 +128,12 @@ Recorded results: [`docs/evidence/A5.md`](docs/evidence/A5.md).
 ## Folder structure
 
 ```text
+database/
+  schema.sql           # A6: tables, constraints, RLS
+  schema-tests.sql     # A6: controlled constraint tests
+docs/
+  evidence/            # per-milestone test evidence (fill in, redacted)
+  screenshots/         # student screenshots
 src/
   app/
     _layout.tsx        # root Stack
@@ -147,6 +194,12 @@ type Product = {
 | A3 | [x] tag `assignment-3` | [x] Milestones → A3 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
 | A4 | [x] tag `assignment-4` | [x] Milestones → A4 | [x] tsc passes | [ ] (student action) | [ ] (student action) |
 | A5 | [x] tag `assignment-5` | [x] Milestones → A5 | [x] [`docs/evidence/A5.md`](docs/evidence/A5.md) | [ ] (student action) | [ ] (student action) |
+| A6 | [x] tag `assignment-6` | [x] Milestones → A6 | [x] SQL in `database/`; template [`docs/evidence/A6.md`](docs/evidence/A6.md) — fill outputs (student action) | [ ] (student action) | [ ] (student action) |
+
+Per the Week 3 brief, every A6–A10 submission needs: repository URL, milestone tag/commit link,
+**two relevant screenshots**, a **30–60 second demo**, the README change summary (Milestones section)
+and test evidence (`docs/evidence/`). SQL scripts live in `database/`. No `.env`, passwords or
+secret keys are ever committed.
 
 Pushing `main` and the tags to your own GitHub repository is a student action (`git push origin main --tags`).
 
@@ -239,6 +292,23 @@ Acceptance cases
 - [x] Source stays within Class 1/2 concepts (no Context/Redux/cart/storage/UI libraries)
 - [ ] Screenshots + demo (student action)
 
+### A6 checklist — Supabase relational schema
+
+Requirements
+- [ ] 1. Create own Supabase project; inspect Table Editor, SQL Editor, Data API settings (student action — steps in "Supabase setup")
+- [ ] 2. Enable Data API, explicit table exposure, RLS where available (student action in dashboard; RLS also enabled by `database/schema.sql`)
+- [x] 3. `public.category`: identity `id` PK, unique non-null `name`, non-null `image`, `created_at` default — `database/schema.sql`
+- [x] 4. `public.products`: identity `id`, `name`, `image`, `quantity`, `price`, required `category_id` → `category.id` — `database/schema.sql`
+- [x] 5. `numeric(10,2)` price with `CHECK (price >= 0)`; FK `ON DELETE RESTRICT`; optional `stock` (default 0, `>= 0`) and `is_available` (default true) — `database/schema.sql`
+- [x] 6. RLS enabled on both tables; no write policies — `database/schema.sql`
+- [x] 7. Reproducible SQL in `database/`; one-to-many relationship documented ("Database schema"); `create table if not exists` avoids duplicate creation
+
+Acceptance cases
+- [x] Tables named exactly `category` and `products`
+- [x] Unique primary keys; generated IDs (test 5 in `database/schema-tests.sql`)
+- [x] NOT NULL, negative price and invalid category are rejected — tests 1–3 in `database/schema-tests.sql` (record results in `docs/evidence/A6.md` — student action)
+- [x] RLS enabled; no private credentials in any file
+- [x] A5 app unchanged, still on local arrays
 ## Screenshots / demo
 
 > TODO (student): save screenshots in `docs/screenshots/` and link them here:
